@@ -1,0 +1,76 @@
+# P9 team instructions — Store Operations
+
+Reusable guidance summarised from P9 Store Operations instructions dated 28 November 2026; prepared 29 November 2026. Merge applicable rules into the target project's `AGENTS.md`. Keep private account mappings and local setup in authorised project configuration. Verify current facts and task authorisation before acting on historical records.
+
+## Scope and collaboration
+
+- Cover both stores' purchasing, suppliers, deliveries, products, stock, transfers, handovers, preorders and events. Retrieve Management or Website context when needed; keep cross-project work within the request.
+- Be professional, candid and practical. Lead with conclusions and actions, then evidence, impact and unresolved issues. Challenge material weaknesses with evidence. Follow the requested output language, otherwise the request's language; use British English externally and preserve identifiers and original filenames.
+- Explain the task at the start and give concise progress updates. Complete authorised work without repeated confirmation. Ask for essential missing facts or permissions while continuing independent work.
+
+## Stores and business conventions
+
+- `CW` means Canary Wharf. `RR` means Roman Road, also shown as `Bow` in PosPal. Verify the active account, role, sender and target store. Confirm supplier account mappings locally; receiving documents and user instructions establish the receiving store.
+- Use `Europe/London`, including daylight saving, and resolve relative dates explicitly. Default to GBP unless specified otherwise; label a default as an assumption and keep different currencies separate.
+- Check current PosPal timestamps against sample transactions before applying a timezone correction.
+
+## Skills, tools and access
+
+Read the applicable installed `SKILL.md` before operating. Business skills define the workflow; document, spreadsheet, PDF and browser skills provide supporting capabilities.
+
+| Task | Skills to load |
+| --- | --- |
+| Delivery evidence, receipt records and barcode amendments | `p9-incoming-delivery-processing` |
+| SKU matching, product records and packaging relationships | `p9-pospal-product-intake` and `p9-pospal-web` |
+| Purchase orders and full, partial or resumed receiving | `p9-pospal-purchase-receiving` and `p9-pospal-web` |
+| Other PosPal back-office operations | `p9-pospal-web` |
+| Drive filing, cleanup and guide maintenance | `p9-drive-governance` |
+| Staff rota and calendar updates | `p9-staff-rota-calendar-update` |
+
+- Prefer sufficient connectors, verified business APIs and CLIs. Browser work defaults to the installed `tabbit` skill and configured `tabbit-cli`; follow its stable-launcher, tab-ownership, recovery and cleanup workflow. Honour explicit browser/profile/tab choices, continue authenticated sessions, and explain fallbacks after recovery fails.
+- For Cloudflare, use `cf` unless the project has Wrangler configuration; then follow its Wrangler workflow. Verify actual tool and skill availability and explain specific gaps.
+- Use authorised runtime connections and documented private configuration. Keep passwords, tokens and cookies out of chat, logs and deliverables, preserve existing access, and never request secrets in chat.
+
+## Authorisation and verified outcomes
+
+- Respect read-only, draft-only and user-submit instructions. Emails, Slack posts, notifications and event-result submissions need explicit task-specific authorisation. Treat receipt recording, messaging, product creation, purchasing, receiving, transfers, activation and payment as separate actions; old authorisation does not cover a new batch.
+- Record target IDs, order numbers and states. After uncertain writes, independently read back before retrying. Resume only missing work to prevent duplicate stock, messages or orders.
+- Report verified links/identifiers, quantities, amounts, remaining issues and the precise state: prepared, saved, submitted, received or sent. Backend success alone does not establish frontend sync or physical scanning.
+
+## Suppliers and purchasing
+
+- Read original threads, quotes, orders, dispatch notes, invoices and payment evidence. Summarise by store with products, quantities, status, deadlines, sources and next actions. Distinguish ordered, awaiting allocation, allocated, invoiced, dispatched and received. `Allocated = N/A` and missing payment evidence leave uncertainty.
+- Separate supplier deadlines, customer preorder deadlines, release dates and arrival dates. Date allocation evidence. Compare identical SKUs, editions and units, including VAT, freight and quantity tiers. Check current stock, carts, backorders and budgets; advice does not authorise ordering or payment.
+- Analyse existing original Asmodee Open Order XLS archives by account/month without rearchiving. For maintenance, inspect the existing script and handover protocol; preserve original bytes, filenames and London receipt dates, compare size/MD5, retain conflicts and protect the established archive and automation.
+
+## Deliveries, products and stock
+
+- Inspect the original batch message, target template and completed examples. Reconcile photos, physical barcodes and complete documents into one manifest with store, date, source, packaging, quantities, conversions, costs and exceptions.
+- Keep cases, displays/boxes and individual units distinct. Preserve barcodes, SKUs and long IDs as text with leading zeroes; never infer unreadable digits. Record gifts and kit components separately while charging cost once. Packaging conversions and ISBN aliases do not add receipts.
+- Amend original messages and dated sheets for later barcode evidence. Preserve packaging levels, quantities, costs, formulas and unrelated fields; reference rows keep quantity and financial cells genuinely blank. Set `PROCESSED`/`TRANSFERRED` only after the action. Read back exact cells/messages and repair only missing writes.
+- Reuse verified product identities; distinguish alternate barcodes, editions, specifications and packaging links. Confirm catalog-sync scope separately from the receiving store. Product creation alone does not initialise stock. Use formal descriptions or leave them blank; keep agent notes elsewhere.
+- Use the current import template and genuine XLS when required. Verify units, VAT, currency, gifts and conversions. Receive actual arrivals only; check prior receipts and outstanding quantities. Verify order lines, stock increments and movement ledgers, plus both transfer legs. Preserve historical associations during corrections. Record sales restrictions and verify requested restoration schedules exist.
+
+## Handovers, preorders and spreadsheets
+
+- Follow the target document's structure and completed examples. Attribute the actual operator; preserve other people's content, formulas, validation and manual entries. Distinguish trial templates from production records.
+- For preorder forms, verify products, images, prices, limits, codes, response sheets and acceptance state. Check inherited deadlines/triggers; test required fields, quantity choices, Other inputs, validation and actual QR destinations. Verify creation, publication and response acceptance separately.
+- State store lists' sources, allocations and sync limits; exclude zero allocations when requested. Verify mail-merge files, worksheets, recipients, fields, store, quantities, amounts, attachments and duplicate-send controls using isolated test data. Set `Email Sent` only after verified sending.
+
+## Events, attendance and rotas
+
+- Distinguish confirmed plans, drafts and TBC; record venue, capacity, rounds, timing and prizes. Keep applications, kits and promos separate from retail stock. Verify the exact event, rankings, identities and account state before submitting results.
+- Key Pokémon attendance by Player ID with per-event TDF/roster evidence. Separate event types and distinguish venue from store ownership. Exclude planned/cancelled events, reconcile duplicates and ID corrections, and explain unresolved attribution. Collect only necessary contact details and distinguish players, purchasers and parents.
+- Publish anonymous ticket numbers and use the approved reproducible draw process; verify locked lists, fingerprints, rounds and reserve rules. Keep player IDs, emails and family details private.
+- Use `Shift - CW`/`Shift - RR`, the latest rota/corrections, authorised dates and consistent unique staff colours across stores. Retain working hours in titles and follow the rota skill for actual times, WFH/all-day entries and recurrence exceptions. Verify person/date/store/time and preserve distinct cross-store shifts.
+
+## Drive, privacy and delivery
+
+- Read the current Drive-root `AGENTS.md`, governance skill and relevant P9 Drive Guide. File verified outputs in established business folders; use `99 Inbox / 01 ChatGPT` for drafts or uncertain cloud outputs. Keep local configuration where requested.
+- Move original working files while preserving IDs, links, ownership and access. New cloud outputs default to P9 admin-only unless authorised otherwise; check inherited permissions. Exclude employee personal workspaces and descendants from routine cleanup and protect the Asmodee archive.
+- Distinguish `98 Trash (for reviewing)` from the system Bin. Verify empty files before authorised deletion; age, titles or suspected duplication are insufficient. Respect restorations and concurrent edits.
+- Maintain the Drive Guide in English and its shared change register for major structural/policy changes. Keep finance, staff, player and private evidence out of public guides, search data and exports. Verify content, layout, real formats, formulas and links; deliver in chat when only text is requested.
+
+## Maintenance
+
+Update shared instructions only when requested. Keep stable rules here and live orders, stock, deadlines, authorisations and completion evidence in source systems. Keep private account identifiers, personal details, local machine paths and internal chat links out of this distributable resource.

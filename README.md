@@ -1,6 +1,6 @@
 # P9 Skills
 
-This is the P9 team's internal repository for Agent Skills. Each shared skill has its own folder at the repository root, with a name that starts with `p9-`. Its `SKILL.md` is the entry point and the same folder contains its supporting files.
+This is the P9 team's shared repository for Agent Skills and team instructions. Each shared skill has its own folder at the repository root, with a name that starts with `p9-`. Its `SKILL.md` is the entry point and the same folder contains its supporting files. The separate [team instructions](#team-instructions) template summarises Store Operations guidance for reuse in relevant projects.
 
 ## Get one skill
 
@@ -29,6 +29,23 @@ Skills use access the team has already set up where available. If something is m
 ## Update a skill
 
 Update the source checkout with `git pull --ff-only` and review the change notes for dependency or behaviour changes. Save any local edits you need, then replace the installed folder with the complete updated folder so removed files are cleared. Confirm that the host loads the updated skill and run an example request again. Record the Git revision if you need to reproduce the installation.
+
+## Team instructions
+
+The [team instructions package](./team-instructions/README.md) contains [AGENTS.md.template](./team-instructions/AGENTS.md.template), a summary of P9 Store Operations rules covering collaboration, authorisation, purchasing, deliveries, stock, handovers, preorders, events and related rota and Drive work. It is a separate distributable resource. The root [AGENTS.md](./AGENTS.md) governs maintenance of this repository; use the template when preparing guidance for another project. Keep private account mappings and local setup in the target project's authorised configuration.
+
+### Install team instructions
+
+1. Get the complete `team-instructions/` folder. If using an existing sparse checkout, include it with `git sparse-checkout add team-instructions`. The [package guide](./team-instructions/README.md#get-the-template) also covers a fresh checkout.
+2. Review which Store Operations rules apply, verify current conventions and local setup, and adapt the guidance to the target project. The template does not provide credentials or task-specific business authorisation.
+3. Save the completed content as `AGENTS.md` in the target project's root. If the project already has that file, back it up and merge the shared rules while preserving project-specific instructions. Resolve conflicts explicitly before using the result.
+4. Start a fresh session in the target project and confirm that the agent loads the intended instructions. Record the source Git revision in the installation notes or project commit. For optional personal Codex installation, see the [package guide](./team-instructions/README.md#optional-personal-codex-installation).
+
+The `.template` suffix keeps the source separate from standard `AGENTS.md` discovery. Cloning this repository or installing one of its skills does not install the team instructions into another project.
+
+### Update team instructions
+
+Run `git pull --ff-only` in the source checkout, review changes to `team-instructions/`, and compare the updated template with the installed `AGENTS.md`. Merge relevant changes, keeping project-specific rules and resolving conflicts. Record the new source Git revision, then start a fresh session and verify the active instructions again. Pulling the source does not update installed copies automatically. See the [full update procedure](./team-instructions/README.md#update-an-installed-copy).
 
 ## Skill Catalog
 
