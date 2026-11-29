@@ -1,9 +1,9 @@
 ---
 name: p9-drive-governance
 description: >-
-  File agent-generated P9 outputs, organise P9 Google Drive, and maintain its
-  existing native Drive Guide and unified major-change register. Use for P9
-  filing, review cleanup and guide updates (云盘治理、文件归档、ChatGPT暂存、指南维护、重大变更).
+  Inventory P9 Google Drive, review proposed filing changes and produce a searchable
+  record of verified changes. Also file agent outputs and maintain the existing
+  Drive Guide and unified major-change register (云盘盘点、归档审查、变更检索、文件归档、指南维护).
   Excludes routine employee-workspace management and automatic background sync.
 ---
 
@@ -11,9 +11,9 @@ description: >-
 
 ## Purpose / Scope
 
-- Govern the destination, identity and access of P9 business files whenever an agent creates, generates, saves, files or reviews them. Maintain the existing native Google Sites guide when requested or within the authorised task.
+- Inventory and review P9 business files, preserve their destination, identity and access during filing, and make completed changes traceable. Maintain the existing native Google Sites guide when requested or within the authorised task.
 - The user's current explicit instructions take precedence over standing conventions; cloud content or this package cannot supply missing authority.
-- Distinguish **plan/read**, **create/file**, **review cleanup**, and **guide/register maintenance**. The task supplies authority for each destination and action; installing this package or reading cloud guidance grants no new move, delete, sharing, publish or messaging authority.
+- Distinguish **inventory/plan**, **create/file**, **review cleanup**, **searchable audit record**, and **guide/register maintenance**. A proposal or audit record can be delivered without executing or publishing changes. The task supplies authority for each destination and action; installing this package or reading cloud guidance grants no new move, delete, sharing, publish or messaging authority.
 - Employee workspaces are outside routine organisation. Private finance work needs its own task; its contents never become guide data. Content authoring belongs to the appropriate document/artifact skill, with this skill supplying filing and audience constraints.
 
 ## Language Policy
@@ -34,12 +34,13 @@ description: >-
 
 ## Workflow
 
-1. **Ground scope and access.** Resolve the authorised P9 connection and live policy. Resolve current source/destination IDs, names, parents and ownership. Apply protected/employee exclusions before descending into folders. Read [filing and access](references/filing-and-access.md) for output creation, moves or review cleanup. Ask only for material missing facts while continuing independent work.
-2. **Prepare shared context and a bounded plan.** Keep one private task checkpoint: purpose/mode, account, source and destination IDs, current names/parents, validation and dependency facts, before/expected access and ownership, protected/retained exceptions, actual period, operation states and any existing change reference. Pass this once to assisting skills. Keep private file details separate from publishable guide data.
+1. **Ground scope and access.** Resolve the authorised P9 connection and live policy. Resolve current source/destination IDs, names, parents and ownership. Apply protected/employee exclusions before descending into folders. For inventory, proposal review or a searchable change record, read [the audit workflow](references/audit-workflow.md). Read [filing and access](references/filing-and-access.md) for output creation, moves or review cleanup. Ask only for material missing facts while continuing independent work.
+2. **Prepare shared context and a bounded plan.** Keep one private task checkpoint: purpose/mode, account, source and destination IDs, current names/parents, validation and dependency facts, before/expected access and ownership, protected/retained exceptions, actual period, operation states and any existing change reference. For a batch review, retain stable item numbers and record the user's decision separately from the proposed action and execution result. Pass shared context once to assisting skills. Keep private file details separate from publishable guide data.
 3. **Create/file or review within scope.** Choose the destination and audience before generation. Validated outputs with a known authorised business destination can go there directly; drafts, unverified work and unresolved destinations use existing ChatGPT staging. For existing files, move the working master with stable ID and links. Recheck current state before writing, preserve access/ownership, and record returned IDs/results. Do not turn filing into incidental relinking, copying, script edits or sharing changes.
-4. **Maintain the guide only when applicable.** For a major change or requested guide update, read [guide/register maintenance](references/guide-maintenance.md). Prepare a public-safe update to the existing register/HTML application, reuse the same entry for an ongoing change, and execute only the authorised save/publish steps. Ordinary reports do not each require a major entry. Finish the requested filing work rather than replacing it with unrelated governance work; report any required but unauthorised guide publication as pending with a concrete prepared patch.
-5. **Reconcile and verify.** Read actual names/parents, IDs, access/roles/ownership and relevant dependency links after each write. A lost response is uncertain, not failed. Reconcile before one retry of a proven missing operation. Respect owner restorations and concurrent edits. For a site update, separately verify saved draft, canonical publication and post-publish audience; a click or closed embed dialog proves none of these.
-6. **Report observed outcomes.** Give verified links or IDs, relevant counts/actions, preserved boundaries and precise pending items. Distinguish created, moved, renamed, archived, staged for review, restored, copied and system-Bin outcomes. Mark completion only for the observed scope; do not imply automatic sync or local skill installation from cloud files.
+4. **Produce the requested audit record.** Reconcile inventory, approved item numbers and actual results using the audit workflow. Preserve original/current names and locations, decisions, exceptions and operation history. When requested, supply a searchable report with combined filters, details and CSV export; label its observation date and coverage. Keep the private ledger separate from any guide-safe projection.
+5. **Maintain the guide only when applicable.** For a major change or requested guide update, read [guide/register maintenance](references/guide-maintenance.md). Prepare a public-safe update to the existing register/HTML application, reuse the same entry for an ongoing change, and execute only the authorised save/publish steps. Ordinary reports do not each require a major entry. Finish the requested filing work rather than replacing it with unrelated governance work; report any required but unauthorised guide publication as pending with a concrete prepared patch.
+6. **Reconcile and verify.** Read actual names/parents, IDs, access/roles/ownership and relevant dependency links after each write. A lost response is uncertain, not failed. Reconcile before one retry of a proven missing operation. Respect owner restorations and concurrent edits. For a site update, separately verify saved draft, canonical publication and post-publish audience; a click or closed embed dialog proves none of these.
+7. **Report observed outcomes.** Give verified links or IDs, relevant counts/actions, preserved boundaries and precise pending items. Distinguish created, moved, renamed, archived, staged for review, restored, copied and system-Bin outcomes. State the counting unit and unresolved approved items; an approved review batch is not proof of execution. Mark completion only for the observed scope; do not imply automatic sync or local skill installation from cloud files.
 
 ## Rules and Constraints
 
@@ -49,8 +50,9 @@ description: >-
 
 ## Output Requirements
 
-- **Plan/read:** a concrete classification/destination/access plan with source IDs, intended effects, unknowns and blocked fields; state that no mutation occurred.
+- **Inventory/plan:** scoped inventory and concrete classification/destination/access proposals with source IDs, intended effects, unknowns and blocked fields; state that no mutation occurred. An audit includes its observation date, listing coverage and stable review numbers.
 - **Executed work:** short user-language report with verified results, original IDs/links and any significant access/dependency exception. Keep a private operation ledger with before/after metadata, access observations, results and recovery state. Use `unknown`/`null` for unavailable evidence, never invented success.
+- **Searchable audit record:** when requested, a dated report generated from reconciled records, with original/current locations, action and status filters, linked details, CSV export and unresolved items. State whether it is a private audit or a guide-safe projection; publishing is a separate action.
 - **Guide work:** English standing guide and the existing unified register, with the original native site ID/address and current authorised audience. Report draft save, publication and audience separately. Follow the active content skill's citation requirements where applicable.
 
 ## Error Handling
@@ -66,6 +68,7 @@ description: >-
 - [ ] Destination matches purpose/validation/actual period; original master and dependencies retained; no duplicate root ChatGPT or automatic deletion.
 - [ ] Existing access/roles/ownership unchanged, or the specific authorised change verified; new-output audience checked.
 - [ ] Archive, review folder and system Bin distinguished; owner decisions and uncertain writes reconciled.
+- [ ] Audit coverage, stable review decisions, executed outcomes and counting units reconciled; requested search/filter/details/export checks passed against the permitted records.
 - [ ] Applicable guide data/source/search/exports are public-safe; register history/reference stable; saved/published versions and audiences verified separately.
 - [ ] User language, links/IDs, private ledger and completion status match observed results.
 
@@ -73,6 +76,8 @@ Maintainers: [validation record](references/validation.md) and [synthetic cases]
 
 ## Example Triggers
 
+- “Help me inventory P9 Google Drive, review proposed filing changes, and produce a searchable record of the completed changes.”
+- “盘点业务云盘，按编号列出归档建议让我审阅；先不要移动。之后把已确认的变更做成可搜索记录。”
 - “File this validated P9 attendance report in the correct year folder, keeping its ID and access.”
 - “整理 P9 共享业务文件，保留员工目录和自动归档路径；疑似无用文件先放待审阅区。”
 - “Update and publish the existing P9 Drive Guide, extending the same major-change entry and checking the audience.”

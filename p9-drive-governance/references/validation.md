@@ -2,6 +2,8 @@
 
 Maintainer record; not routine execution input. This package translates the supplied P9 cloud policy into a standalone repository skill. It does not deploy or synchronise those cloud files.
 
+The initial-package results below are historical checks from 27 November 2026. The [28 November audit extension](#28-november-2026-audit-extension) records the current update and its separate verification limits; earlier forward-testing was not rerun for this revision.
+
 ## Inputs and scope
 
 - Source date: 27 November 2026. Four supplied local Markdown inputs were compared with complete readable content fetched through the authorised P9 Drive connection: root `AGENTS.md`, cloud `SKILL.md`, `locations.md` and `guide-maintenance.md`. All four decoded texts matched exactly. Metadata confirmed stored `text/markdown`; the connector did not expose the requested raw checksums/version fields, so this is text equality, not a cloud-byte-hash claim.
@@ -99,3 +101,49 @@ The minimal fixture's search covers directory structure only; that existing beha
 - [ ] **Cross-model testing.** Other hosts/model families/modes not exercised.
 
 Suggested follow-up is a separately authorised installed-host/discovery and native-service integration run against the selected supported target. This record does not authorise such writes or a global installation.
+
+## 28 November 2026 audit extension
+
+### Evidence and change scope
+
+- Updated the existing `p9-drive-governance` package at repository baseline `702f111`; did not create a second Drive audit skill. Invocation name, existing filing modes, language contract, runtime settings and dependency contracts are preserved. No migration is required.
+- Reviewed the user-designated Computer History six-hour summary dated 27 November and its nine linked ten-minute summaries. Read all eight available cited event files: 26 November 23:50 and 27 November 00:10, 00:30, 00:40, 00:50, 01:00, 01:10 and 01:20 UTC, totalling 1,680 events. The cited 26 November 23:40 event file was unavailable; its summary was readable. The last two available segments contain selection events only and add no completion evidence.
+- Direct event evidence includes numbered filing approvals and the deferred/retained exceptions; the user's selected original/copy resolution; the English searchable report request; the whole-Finance exclusion; the guide-first redesign request; and the unified major-change register clarification. Recorded assistant reports were treated as historical claims, not proof of current production state or standing authority.
+- Inspected the existing local inventory, plan, result and ownership-resolution artifacts for their schemas, plus report/guide interaction structure. Private file inventories, raw events, receipts, account connection IDs and maintainer-specific builders were not copied into the package.
+- Added `references/audit-workflow.md` for dated/partial inventory coverage, stable review numbers, separate decisions/results, original/copy history, inherited folder effects, counting units and searchable-report/export requirements. Linked it conditionally from the entry point; ordinary single-output filing still uses its existing workflow.
+- Updated entry-point discovery/output/checklist/examples, the UI short description and the README catalog row. Added three synthetic cases to the existing five. Only this package and its catalog row are changed. No cloud file, guide, permission, message, installation or automation was changed by this update.
+
+### Current checks and limits
+
+| Check | Result |
+| --- | --- |
+| Skill-creator quick validator | Pass on the isolated package: valid matching name/frontmatter; no unfinished scaffold. |
+| Metadata / package boundaries | Pass: description within specification limits; existing UI name preserved; UI short description within its limits; local links/anchors resolve inside the standalone package; no symlinks or sibling-checkout dependencies. |
+| Fixture integrity | Pass: eight uniquely identified JSON cases; the three new cases use invented identifiers and records. The earlier five cases retain their original data. |
+| `audit-inventory-cn` walkthrough | Pass for maintainer review and fixture-data checks: eight distinct observed objects; root pagination resolved; one business folder remains partial with an outstanding token; two protected roots excluded from descent; same-name IDs remain distinct; active untitled orders are not an empty-file candidate. Owner/ACL evidence remains unknown. No changes are performed. |
+| `audit-partial-decisions-en` walkthrough | Pass for maintainer review and fixture-data checks: two approved items confirmed by supplied readbacks; one deferred, one retained and one unanswered item remain separate. Two mutation operations affect three objects including the inherited Bin child. The timed-out move is not repeated. The restore variant preserves history and current keep decisions rather than replaying trash. |
+| `audit-search-record-en` walkthrough | Pass for data/contract checks: six permitted records, four changed objects and five mutation operations. Seven search/filter/reset query checks match exact IDs; a six-row CSV round trip preserves fields/IDs. Excluded finance history, private report/contact and receipt markers are absent from projected JSON/CSV. Original/copy IDs remain distinct; the continuing register reference stays `CR-2030-002`. |
+| Executable runtime helpers | Not applicable: none added or changed. Temporary fixture walkthrough/projection code and artifacts remain outside the package. |
+| Actual report UI / native services | Not run. The new case requests a report specification; data-query/CSV checks do not test a rendered report, browser, inherited live ACLs, Drive mutations, native Sites save/publication or actual audience. |
+| Fresh host/model evaluation | Not run. No new independent agent evaluation, automatic-discovery, weakest-target or cross-model claim is made. Existing historical evaluation is not current-revision proof. |
+
+The walkthroughs were performed in the authoring session from the isolated package and raw synthetic cases. They check the instruction contract and fixture arithmetic/projections; they are not fresh-session behavioral tests. No installed host/model configuration is newly advertised as verified by this update.
+
+### Current authoring checklist
+
+- [x] **Metadata correctness.** Matching stable name, bounded descriptions and valid YAML; no placeholders.
+- [x] **Chinese and English discovery.** In-scope descriptions/examples cover inventory, filing review and change search in both languages; actual automatic selection remains unverified.
+- [x] **Instruction clarity.** Inputs, inventory/proposal/result distinctions and requested searchable outputs are explicit.
+- [x] **Workflow determinism.** Stable item decisions, conditional mutation/publication, coverage gaps, recovery and completion counts have concrete rules.
+- [ ] **Weak-model compatibility.** No lowest-capability target run for this revision.
+- [x] **Context efficiency.** Audit details load only for audit work; no new unconditional platform/reference dependency.
+- [ ] **Output language behaviour.** Existing policy is preserved; fresh bilingual/override runs were not performed.
+- [x] **Output and verification.** Before/current history, missing values, date/coverage, counting units and search/export checks are defined and reviewed against fixtures.
+- [x] **Error handling.** Incomplete listings and unavailable metadata do not become invented coverage/access or completion; existing bounded write recovery remains authoritative.
+- [ ] **Skill dependencies.** Declarations unchanged; installed content/browser/native workflow integration remains unverified.
+- [x] **Runtime configuration.** No new settings or credentials; source precedence and denied-access handling remain unchanged.
+- [x] **Setup guidance.** Existing plain-language reconnect/setup route retained; no secrets requested.
+- [x] **Security.** Synthetic records only; current authority and guide projection rules preserved; no live effects.
+- [x] **Package boundaries.** Isolated package validation passes without root documents or authoring resources as runtime inputs.
+- [x] **Documentation completeness.** Catalog/UI/entry point/reference and validation record agree; no breaking migration or runtime-script requirement.
+- [ ] **Cross-model testing.** No fresh host/model release matrix was run.
