@@ -1,0 +1,4 @@
+interface:
+  display_name: "Staff rota calendar update"
+  short_description: "Turn handwritten rotas into checked calendar shifts"
+  default_prompt: "Use $p9-staff-rota-calendar-update to turn my handwritten staff rota into checked, colour-coded Google Calendar shifts."

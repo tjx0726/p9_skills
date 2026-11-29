@@ -1,0 +1,19 @@
+{
+  "time_zone": "Europe/London",
+  "window": {"start": "2030-12-01", "end": "2031-01-01"},
+  "calendar_ids": ["example-cw", "example-rr"],
+  "coverage_complete": true,
+  "expected": [
+    {"date":"2030-12-14","employee":"Alex","calendar_id":"example-cw","location":"CW","title":"Alex - 12:00–16:30","all_day":false,"start":"2030-12-14T12:00:00+00:00","end":"2030-12-14T16:30:00+00:00","colour":"#112233","source_ref":"synthetic rota, row 1"},
+    {"date":"2030-12-14","employee":"Alex","calendar_id":"example-rr","location":"RR","title":"Alex - 17:00–22:00","all_day":false,"start":"2030-12-14T17:00:00+00:00","end":"2030-12-14T22:00:00+00:00","colour":"#112233","source_ref":"synthetic rota, row 2"},
+    {"date":"2030-12-17","employee":"Morgan","calendar_id":"example-rr","location":"WFH","title":"Morgan - WFH","all_day":true,"start":"2030-12-17","end":"2030-12-18","colour":"#445566","source_ref":"synthetic rota, row 3; hours omitted"}
+  ],
+  "actual": [
+    {"date":"2030-12-14","employee":"Alex","calendar_id":"example-cw","location":"CW","title":"Alex - 12:00–16:30","all_day":false,"start":"2030-12-14T12:00:00+00:00","end":"2030-12-14T16:30:00+00:00","colour":"#112233","event_id":"example-event-1"},
+    {"date":"2030-12-14","employee":"Alex","calendar_id":"example-rr","location":"RR","title":"Alex - 17:00–22:00","all_day":false,"start":"2030-12-14T17:00:00+00:00","end":"2030-12-14T22:00:00+00:00","colour":"#112233","event_id":"example-event-2"},
+    {"date":"2030-12-17","employee":"Morgan","calendar_id":"example-rr","location":"WFH","title":"Morgan - WFH","all_day":true,"start":"2030-12-17","end":"2030-12-18","colour":"#445566","event_id":"example-event-3"}
+  ],
+  "protected_before": {"example-history":{"date":"2030-11-30","title":"Protected previous-month shift"}},
+  "protected_after": {"example-history":{"date":"2030-11-30","title":"Protected previous-month shift"}},
+  "unmapped_events": []
+}
