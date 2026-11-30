@@ -1,0 +1,794 @@
+{
+  "notice": "Synthetic identifiers and metadata only. This is not a live job.",
+  "job": {
+    "scope": {
+      "operationUserId": "100",
+      "operationKey": "synthetic-variants-01",
+      "storeIds": [
+        "100",
+        "200",
+        "300"
+      ],
+      "groupKey": "SYNTH-GROUP"
+    },
+    "sources": [
+      {
+        "successed": true,
+        "product": {
+          "id": "1001",
+          "uid": "9007199254742001",
+          "userId": "100",
+          "enable": 1,
+          "barcode": "000-SYNTH-UNIT-01",
+          "name": "Synthetic item 1",
+          "categoryUid": "9007199254746001",
+          "category": {
+            "name": "Synthetic category"
+          },
+          "sellPrice": 51,
+          "buyPrice": 0,
+          "isCustomerDiscount": 0,
+          "customerPrice": 51,
+          "sellPrice2": 51,
+          "pinyin": "synthetic",
+          "supplierUid": "9007199254746002",
+          "supplierName": "Synthetic supplier",
+          "supplierRangeList": [
+            {
+              "fromProductDefault": true
+            }
+          ],
+          "productionDate": null,
+          "shelfLife": null,
+          "maxStock": null,
+          "minStock": null,
+          "description": "Synthetic fixture only",
+          "noStock": 0,
+          "stock": 2.0,
+          "baseUnitName": "Unit",
+          "attribute1": null,
+          "attribute2": "",
+          "attribute3": null,
+          "attribute4": "SYNTH-SKU-1",
+          "attribute5": "SYNTH-GROUP",
+          "attribute6": "Variant 1",
+          "attribute7": "1",
+          "attribute9": null,
+          "attribute10": "SYNTH-CUSTOM-TAX",
+          "productCommonAttribute": {
+            "id": "1001",
+            "userId": "100",
+            "productUid": "9007199254742001",
+            "brandTxtUid": "9007199254748101",
+            "canAppointed": 0,
+            "isNewly": 1
+          },
+          "customerPrices": [
+            {
+              "id": "10010",
+              "uid": "9007199254757010",
+              "categoryUid": "9007199254743001",
+              "customerUid": "0",
+              "price": 40,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "id": "10011",
+              "uid": "9007199254757011",
+              "categoryUid": "9007199254743002",
+              "customerUid": 0,
+              "price": 41,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "categoryUid": "0",
+              "customerUid": "9007199254744001",
+              "price": 33,
+              "salable": 0,
+              "customerUserId": "100"
+            }
+          ],
+          "productUnitExchangeList": [
+            {
+              "productUnitUid": "9007199254745100",
+              "unitQuantity": 1,
+              "baseUnitQuantity": 1,
+              "isBase": 1,
+              "isRequest": 0,
+              "productUnitName": "Unit",
+              "isTicket": 0,
+              "isDiscard": 0
+            }
+          ],
+          "productTags": [
+            {
+              "uid": "9007199254748001",
+              "name": "Synthetic tag"
+            }
+          ],
+          "productimages": [
+            {
+              "path": "/synthetic/image.png",
+              "isCover": 1
+            }
+          ],
+          "productExtBarcodes": [
+            {
+              "extBarcode": "000-SYNTH-ALIAS-100-1"
+            }
+          ],
+          "IsBigProduct": false,
+          "isPassPromotionProduct": false,
+          "BindPassProductNames": [],
+          "IsBindTakeAway": false,
+          "updatedDatetime": "2000-01-01 00:00:00",
+          "arbitraryProtected": "keep-me"
+        },
+        "moreSpecProducts": [
+          {
+            "productId": "1002"
+          }
+        ],
+        "caseproductItems": []
+      },
+      {
+        "successed": true,
+        "product": {
+          "id": "1002",
+          "uid": "9007199254742002",
+          "userId": "100",
+          "enable": 1,
+          "barcode": "000-SYNTH-UNIT-02",
+          "name": "Synthetic item 2",
+          "categoryUid": "9007199254746001",
+          "category": {
+            "name": "Synthetic category"
+          },
+          "sellPrice": 52,
+          "buyPrice": 0,
+          "isCustomerDiscount": 0,
+          "customerPrice": 52,
+          "sellPrice2": 52,
+          "pinyin": "synthetic",
+          "supplierUid": "9007199254746002",
+          "supplierName": "Synthetic supplier",
+          "supplierRangeList": [
+            {
+              "fromProductDefault": true
+            }
+          ],
+          "productionDate": null,
+          "shelfLife": null,
+          "maxStock": null,
+          "minStock": null,
+          "description": "Synthetic fixture only",
+          "noStock": 0,
+          "stock": 3.0,
+          "baseUnitName": "Unit",
+          "attribute1": null,
+          "attribute2": "",
+          "attribute3": null,
+          "attribute4": "SYNTH-SKU-2",
+          "attribute5": "SYNTH-GROUP",
+          "attribute6": "Variant 2",
+          "attribute7": "0",
+          "attribute9": null,
+          "attribute10": "SYNTH-CUSTOM-TAX",
+          "productCommonAttribute": {
+            "id": "1002",
+            "userId": "100",
+            "productUid": "9007199254742002",
+            "brandTxtUid": "9007199254748101",
+            "canAppointed": 0,
+            "isNewly": 1
+          },
+          "customerPrices": [
+            {
+              "id": "10020",
+              "uid": "9007199254757020",
+              "categoryUid": "9007199254743001",
+              "customerUid": "0",
+              "price": 40,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "id": "10021",
+              "uid": "9007199254757021",
+              "categoryUid": "9007199254743002",
+              "customerUid": 0,
+              "price": 41,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "categoryUid": "0",
+              "customerUid": "9007199254744001",
+              "price": 33,
+              "salable": 0,
+              "customerUserId": "100"
+            }
+          ],
+          "productUnitExchangeList": [
+            {
+              "productUnitUid": "9007199254745100",
+              "unitQuantity": 1,
+              "baseUnitQuantity": 1,
+              "isBase": 1,
+              "isRequest": 0,
+              "productUnitName": "Unit",
+              "isTicket": 0,
+              "isDiscard": 0
+            }
+          ],
+          "productTags": [
+            {
+              "uid": "9007199254748001",
+              "name": "Synthetic tag"
+            }
+          ],
+          "productimages": [
+            {
+              "path": "/synthetic/image.png",
+              "isCover": 1
+            }
+          ],
+          "productExtBarcodes": [
+            {
+              "extBarcode": "000-SYNTH-ALIAS-100-2"
+            }
+          ],
+          "IsBigProduct": false,
+          "isPassPromotionProduct": false,
+          "BindPassProductNames": [],
+          "IsBindTakeAway": false,
+          "updatedDatetime": "2000-01-01 00:00:00",
+          "arbitraryProtected": "keep-me"
+        },
+        "moreSpecProducts": [
+          {
+            "productId": "1001"
+          }
+        ],
+        "caseproductItems": []
+      },
+      {
+        "successed": true,
+        "product": {
+          "id": "2001",
+          "uid": "9007199254742001",
+          "userId": "200",
+          "enable": 1,
+          "barcode": "000-SYNTH-UNIT-01",
+          "name": "Synthetic item 1",
+          "categoryUid": "9007199254746001",
+          "category": {
+            "name": "Synthetic category"
+          },
+          "sellPrice": 51,
+          "buyPrice": 2.1,
+          "isCustomerDiscount": 0,
+          "customerPrice": 51,
+          "sellPrice2": 51,
+          "pinyin": "synthetic",
+          "supplierUid": "9007199254746002",
+          "supplierName": "Synthetic supplier",
+          "supplierRangeList": [
+            {
+              "fromProductDefault": true
+            }
+          ],
+          "productionDate": null,
+          "shelfLife": null,
+          "maxStock": null,
+          "minStock": null,
+          "description": "Synthetic fixture only",
+          "noStock": 0,
+          "stock": 3.0,
+          "baseUnitName": "Unit",
+          "attribute1": null,
+          "attribute2": "",
+          "attribute3": null,
+          "attribute4": "SYNTH-SKU-1",
+          "attribute5": "SYNTH-GROUP",
+          "attribute6": "Variant 1",
+          "attribute7": "1",
+          "attribute9": null,
+          "attribute10": "SYNTH-CUSTOM-TAX",
+          "productCommonAttribute": {
+            "id": "2001",
+            "userId": "200",
+            "productUid": "9007199254742001",
+            "brandTxtUid": "9007199254748101",
+            "canAppointed": 0,
+            "isNewly": 1
+          },
+          "customerPrices": [
+            {
+              "id": "20010",
+              "uid": "9007199254767010",
+              "categoryUid": "9007199254743001",
+              "customerUid": "0",
+              "price": 40,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "id": "20011",
+              "uid": "9007199254767011",
+              "categoryUid": "9007199254743002",
+              "customerUid": 0,
+              "price": 41,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "categoryUid": "0",
+              "customerUid": "9007199254744001",
+              "price": 33,
+              "salable": 0,
+              "customerUserId": "100"
+            }
+          ],
+          "productUnitExchangeList": [
+            {
+              "productUnitUid": "9007199254745200",
+              "unitQuantity": 1,
+              "baseUnitQuantity": 1,
+              "isBase": 1,
+              "isRequest": 0,
+              "productUnitName": "Unit",
+              "isTicket": 0,
+              "isDiscard": 0
+            }
+          ],
+          "productTags": [
+            {
+              "uid": "9007199254748001",
+              "name": "Synthetic tag"
+            }
+          ],
+          "productimages": [
+            {
+              "path": "/synthetic/image.png",
+              "isCover": 1
+            }
+          ],
+          "productExtBarcodes": [
+            {
+              "extBarcode": "000-SYNTH-ALIAS-200-1"
+            }
+          ],
+          "IsBigProduct": false,
+          "isPassPromotionProduct": false,
+          "BindPassProductNames": [],
+          "IsBindTakeAway": false,
+          "updatedDatetime": "2000-01-01 00:00:00",
+          "arbitraryProtected": "keep-me"
+        },
+        "moreSpecProducts": [
+          {
+            "productId": "2002"
+          }
+        ],
+        "caseproductItems": []
+      },
+      {
+        "successed": true,
+        "product": {
+          "id": "2002",
+          "uid": "9007199254742002",
+          "userId": "200",
+          "enable": 1,
+          "barcode": "000-SYNTH-UNIT-02",
+          "name": "Synthetic item 2",
+          "categoryUid": "9007199254746001",
+          "category": {
+            "name": "Synthetic category"
+          },
+          "sellPrice": 52,
+          "buyPrice": 2.2,
+          "isCustomerDiscount": 0,
+          "customerPrice": 52,
+          "sellPrice2": 52,
+          "pinyin": "synthetic",
+          "supplierUid": "9007199254746002",
+          "supplierName": "Synthetic supplier",
+          "supplierRangeList": [
+            {
+              "fromProductDefault": true
+            }
+          ],
+          "productionDate": null,
+          "shelfLife": null,
+          "maxStock": null,
+          "minStock": null,
+          "description": "Synthetic fixture only",
+          "noStock": 0,
+          "stock": 4.0,
+          "baseUnitName": "Unit",
+          "attribute1": null,
+          "attribute2": "",
+          "attribute3": null,
+          "attribute4": "SYNTH-SKU-2",
+          "attribute5": "SYNTH-GROUP",
+          "attribute6": "Variant 2",
+          "attribute7": "0",
+          "attribute9": null,
+          "attribute10": "SYNTH-CUSTOM-TAX",
+          "productCommonAttribute": {
+            "id": "2002",
+            "userId": "200",
+            "productUid": "9007199254742002",
+            "brandTxtUid": "9007199254748101",
+            "canAppointed": 0,
+            "isNewly": 1
+          },
+          "customerPrices": [
+            {
+              "id": "20020",
+              "uid": "9007199254767020",
+              "categoryUid": "9007199254743001",
+              "customerUid": "0",
+              "price": 40,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "id": "20021",
+              "uid": "9007199254767021",
+              "categoryUid": "9007199254743002",
+              "customerUid": 0,
+              "price": 41,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "categoryUid": "0",
+              "customerUid": "9007199254744001",
+              "price": 33,
+              "salable": 0,
+              "customerUserId": "100"
+            }
+          ],
+          "productUnitExchangeList": [
+            {
+              "productUnitUid": "9007199254745200",
+              "unitQuantity": 1,
+              "baseUnitQuantity": 1,
+              "isBase": 1,
+              "isRequest": 0,
+              "productUnitName": "Unit",
+              "isTicket": 0,
+              "isDiscard": 0
+            }
+          ],
+          "productTags": [
+            {
+              "uid": "9007199254748001",
+              "name": "Synthetic tag"
+            }
+          ],
+          "productimages": [
+            {
+              "path": "/synthetic/image.png",
+              "isCover": 1
+            }
+          ],
+          "productExtBarcodes": [
+            {
+              "extBarcode": "000-SYNTH-ALIAS-200-2"
+            }
+          ],
+          "IsBigProduct": false,
+          "isPassPromotionProduct": false,
+          "BindPassProductNames": [],
+          "IsBindTakeAway": false,
+          "updatedDatetime": "2000-01-01 00:00:00",
+          "arbitraryProtected": "keep-me"
+        },
+        "moreSpecProducts": [
+          {
+            "productId": "2001"
+          }
+        ],
+        "caseproductItems": []
+      },
+      {
+        "successed": true,
+        "product": {
+          "id": "3001",
+          "uid": "9007199254742001",
+          "userId": "300",
+          "enable": 1,
+          "barcode": "000-SYNTH-UNIT-01",
+          "name": "Synthetic item 1",
+          "categoryUid": "9007199254746001",
+          "category": {
+            "name": "Synthetic category"
+          },
+          "sellPrice": 51,
+          "buyPrice": 3.1,
+          "isCustomerDiscount": 0,
+          "customerPrice": 51,
+          "sellPrice2": 51,
+          "pinyin": "synthetic",
+          "supplierUid": "9007199254746002",
+          "supplierName": "Synthetic supplier",
+          "supplierRangeList": [
+            {
+              "fromProductDefault": true
+            }
+          ],
+          "productionDate": null,
+          "shelfLife": null,
+          "maxStock": null,
+          "minStock": null,
+          "description": "Synthetic fixture only",
+          "noStock": 0,
+          "stock": 4.0,
+          "baseUnitName": "Unit",
+          "attribute1": null,
+          "attribute2": "",
+          "attribute3": null,
+          "attribute4": "SYNTH-SKU-1",
+          "attribute5": "SYNTH-GROUP",
+          "attribute6": "Variant 1",
+          "attribute7": "1",
+          "attribute9": null,
+          "attribute10": "SYNTH-CUSTOM-TAX",
+          "productCommonAttribute": {
+            "id": "3001",
+            "userId": "300",
+            "productUid": "9007199254742001",
+            "brandTxtUid": "9007199254748101",
+            "canAppointed": 0,
+            "isNewly": 1
+          },
+          "customerPrices": [
+            {
+              "id": "30010",
+              "uid": "9007199254777010",
+              "categoryUid": "9007199254743001",
+              "customerUid": "0",
+              "price": 40,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "id": "30011",
+              "uid": "9007199254777011",
+              "categoryUid": "9007199254743002",
+              "customerUid": 0,
+              "price": 41,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "categoryUid": "0",
+              "customerUid": "9007199254744001",
+              "price": 33,
+              "salable": 0,
+              "customerUserId": "100"
+            }
+          ],
+          "productUnitExchangeList": [
+            {
+              "productUnitUid": "9007199254745300",
+              "unitQuantity": 1,
+              "baseUnitQuantity": 1,
+              "isBase": 1,
+              "isRequest": 0,
+              "productUnitName": "Unit",
+              "isTicket": 0,
+              "isDiscard": 0
+            }
+          ],
+          "productTags": [
+            {
+              "uid": "9007199254748001",
+              "name": "Synthetic tag"
+            }
+          ],
+          "productimages": [
+            {
+              "path": "/synthetic/image.png",
+              "isCover": 1
+            }
+          ],
+          "productExtBarcodes": [
+            {
+              "extBarcode": "000-SYNTH-ALIAS-300-1"
+            }
+          ],
+          "IsBigProduct": false,
+          "isPassPromotionProduct": false,
+          "BindPassProductNames": [],
+          "IsBindTakeAway": false,
+          "updatedDatetime": "2000-01-01 00:00:00",
+          "arbitraryProtected": "keep-me"
+        },
+        "moreSpecProducts": [
+          {
+            "productId": "3002"
+          }
+        ],
+        "caseproductItems": []
+      },
+      {
+        "successed": true,
+        "product": {
+          "id": "3002",
+          "uid": "9007199254742002",
+          "userId": "300",
+          "enable": 1,
+          "barcode": "000-SYNTH-UNIT-02",
+          "name": "Synthetic item 2",
+          "categoryUid": "9007199254746001",
+          "category": {
+            "name": "Synthetic category"
+          },
+          "sellPrice": 52,
+          "buyPrice": 3.2,
+          "isCustomerDiscount": 0,
+          "customerPrice": 52,
+          "sellPrice2": 52,
+          "pinyin": "synthetic",
+          "supplierUid": "9007199254746002",
+          "supplierName": "Synthetic supplier",
+          "supplierRangeList": [
+            {
+              "fromProductDefault": true
+            }
+          ],
+          "productionDate": null,
+          "shelfLife": null,
+          "maxStock": null,
+          "minStock": null,
+          "description": "Synthetic fixture only",
+          "noStock": 0,
+          "stock": 5.0,
+          "baseUnitName": "Unit",
+          "attribute1": null,
+          "attribute2": "",
+          "attribute3": null,
+          "attribute4": "SYNTH-SKU-2",
+          "attribute5": "SYNTH-GROUP",
+          "attribute6": "Variant 2",
+          "attribute7": "0",
+          "attribute9": null,
+          "attribute10": "SYNTH-CUSTOM-TAX",
+          "productCommonAttribute": {
+            "id": "3002",
+            "userId": "300",
+            "productUid": "9007199254742002",
+            "brandTxtUid": "9007199254748101",
+            "canAppointed": 0,
+            "isNewly": 1
+          },
+          "customerPrices": [
+            {
+              "id": "30020",
+              "uid": "9007199254777020",
+              "categoryUid": "9007199254743001",
+              "customerUid": "0",
+              "price": 40,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "id": "30021",
+              "uid": "9007199254777021",
+              "categoryUid": "9007199254743002",
+              "customerUid": 0,
+              "price": 41,
+              "salable": 1,
+              "customerUserId": "100"
+            },
+            {
+              "categoryUid": "0",
+              "customerUid": "9007199254744001",
+              "price": 33,
+              "salable": 0,
+              "customerUserId": "100"
+            }
+          ],
+          "productUnitExchangeList": [
+            {
+              "productUnitUid": "9007199254745300",
+              "unitQuantity": 1,
+              "baseUnitQuantity": 1,
+              "isBase": 1,
+              "isRequest": 0,
+              "productUnitName": "Unit",
+              "isTicket": 0,
+              "isDiscard": 0
+            }
+          ],
+          "productTags": [
+            {
+              "uid": "9007199254748001",
+              "name": "Synthetic tag"
+            }
+          ],
+          "productimages": [
+            {
+              "path": "/synthetic/image.png",
+              "isCover": 1
+            }
+          ],
+          "productExtBarcodes": [
+            {
+              "extBarcode": "000-SYNTH-ALIAS-300-2"
+            }
+          ],
+          "IsBigProduct": false,
+          "isPassPromotionProduct": false,
+          "BindPassProductNames": [],
+          "IsBindTakeAway": false,
+          "updatedDatetime": "2000-01-01 00:00:00",
+          "arbitraryProtected": "keep-me"
+        },
+        "moreSpecProducts": [
+          {
+            "productId": "3001"
+          }
+        ],
+        "caseproductItems": []
+      }
+    ],
+    "specifications": [
+      {
+        "sourceUid": "9007199254742001",
+        "barcode": "000-SYNTH-UNIT-01-draw",
+        "name": "Synthetic item 1 draw",
+        "specification": "Variant 1-draw",
+        "retailPrice": "19.99",
+        "memberPrices": [
+          {
+            "categoryUid": "9007199254743001",
+            "price": "19.99",
+            "salable": 1
+          },
+          {
+            "categoryUid": "9007199254743002",
+            "price": "19.99",
+            "salable": 1
+          }
+        ]
+      },
+      {
+        "sourceUid": "9007199254742002",
+        "barcode": "000-SYNTH-UNIT-02-draw",
+        "name": "Synthetic item 2 draw",
+        "specification": "Variant 2-draw",
+        "retailPrice": "19.99",
+        "memberPrices": [
+          {
+            "categoryUid": "9007199254743001",
+            "price": "19.99",
+            "salable": 1
+          },
+          {
+            "categoryUid": "9007199254743002",
+            "price": "19.99",
+            "salable": 1
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "stores": 3,
+    "createdRecords": 6,
+    "writeRoutes": [
+      "/Product/SaveProducts",
+      "/Product/CopyNewProductsToStores",
+      "/Product/CopyNewProductsToStores"
+    ],
+    "retailPrice": "19.99",
+    "tierCount": 2
+  }
+}

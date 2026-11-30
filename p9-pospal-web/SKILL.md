@@ -5,10 +5,11 @@ description: >-
   higher-level P9 workflows and direct user tasks. Prefer verified business APIs,
   then a configured lightweight headless browser, then Tabbit control when needed.
   Load as a skill dependency when another workflow needs store and permission
-  checks, product information, store prices and full-catalogue Normal price alignment,
+  checks, product information, zero-stock multi-spec creation and store copies,
+  store prices and full-catalogue Normal price alignment,
   barcodes, purchasing and stock transfers, members and Games
   interests, price schedules, promotions, coupons and count cards
-  (底层技能、技能依赖、银豹网页后台、商品查询、门店售价、Normal会员价全量核对、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
+  (底层技能、技能依赖、银豹网页后台、商品查询、多规格创建、门店售价、Normal会员价全量核对、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
   Scope is the web back office; native checkout automation is separate.
 ---
 
@@ -74,6 +75,12 @@ caller. A dependency does not extend the user's authorization or account permiss
   CLI; the retained Node module serves an existing authorized adapter. Match exact
   affected stores and member categories, preserve other fields and keep the private
   once-only journal. Choose one implementation for the operation.
+- For adding zero-stock variants to an existing ordinary group and setting their
+  initial prices, use [Product variants](references/product-variants.md). Python is
+  primary; retain the Node module/authorized request adapter. Supply all existing
+  group members in each approved store, explicit new barcodes and selected member
+  prices. Preserve source/default records and use the exact-new-product copy route.
+  Existing product price changes continue through the price-schedule helper above.
 - For a complete catalogue check or authorized Normal-price alignment to each SKU's
   current retail, use [Normal price audit](references/normal-price-audit.md). It covers
   explicit and missing-tier fallback differences, enabled/disabled scope, per-store
@@ -99,6 +106,7 @@ caller. A dependency does not extend the user's authorization or account permiss
    | Requested work | Read |
    | --- | --- |
    | Product lookup/edit/create, extra barcodes, multi-spec or unit conversions, assembly strategy | [Products](references/products.md) |
+   | Zero-stock variants in an existing group, selected-store copies and initial retail/member prices | [Product variants](references/product-variants.md) |
    | Purchase creation/confirmation, linked or independent receipt, two-store transfer | [Stock flow](references/stock-flow.md) |
    | Member lookup/create/edit/delete, custom fields or one Games interest | [Members and Games](references/members-and-games.md) |
    | Full catalogue Normal/default-price audit and authorized batch correction | [Normal price audit](references/normal-price-audit.md) |
@@ -162,6 +170,8 @@ the partial result and unresolved state if independent reconciliation is unavail
 - “Create and execute one immediate price schedule for these exact products in the
   two stores, changing retail and the selected member tiers while preserving other prices.”
 - “把这几款指定商品在两店的售价及指定会员价调成同一个金额，开调价单并回查结果。”
+- “Add two zero-stock variants to this existing group in the selected stores and set their initial retail and specified member prices.”
+- “在指定门店的现有多规格组新增两个规格，条码加指定后缀，新规格按确认的售价和会员价建档。”
 - “Audit every enabled and disabled product in the approved stores and align only
   mismatched Normal prices with each product's current selling price.”
 - “全量检查指定门店所有商品，把不同于默认售价的 Normal 会员价修正，并回查其他价格和库存。”

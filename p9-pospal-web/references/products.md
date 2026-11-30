@@ -81,6 +81,13 @@ the requested sale unit, barcode, label and price; confirm which SKU is the defa
 Independently query every affected spec and its shared group after saving. Packaging with an
 explicit size conversion needs a relationship in addition to shared group membership.
 
+For ordinary existing-group additions, use the Python/Node
+[Product variants](product-variants.md) helpers. They create zero-stock variants,
+set their explicit initial prices, copy only those new variants to approved stores,
+and verify source/default preservation, category/customer membership bindings and
+cross-store UIDs. Their price setup applies to new variants. Use the existing
+[Price schedule](price-schedule.md) helpers for later changes to existing SKUs.
+
 Historical new multi-spec saves carried `productsJson`, `caseproductsJson`,
 `specProductOrders` and `isMulColorSize=false`. Packaging links contained:
 

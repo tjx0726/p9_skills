@@ -6,6 +6,11 @@ member categories come from the current task. Installing this helper authorizes 
 price change. Read [Access and scope](access-and-scope.md) before access and use
 [Product query](product-query.md) to distinguish similarly named versions first.
 
+For initial prices while creating new variants, use the separate
+[Product variants](product-variants.md) Python/Node helpers. After creation, use
+fresh IDs and native price-form rows with this schedule workflow for later changes;
+do not recreate or copy a SKU to change its price.
+
 For a full-catalogue Normal-to-retail alignment, use the separate
 [Normal price audit](normal-price-audit.md) helper. Its verified member-only branch
 supports per-SKU retail amounts, unchanged zero retail and missing Normal tiers;

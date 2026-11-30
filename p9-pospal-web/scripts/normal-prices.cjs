@@ -292,10 +292,9 @@ async function executePlan(api,plan,journalDir) {
   const final=verifyCatalogue(plan.snapshot,await scanCatalogue(api,plan.snapshot.scope));
   return {...final,summary:plan.summary,batches:results,readOnlyRecovery:existing,replayAllowed:false};
 }
-function createAuditAdapter({requestContext,origin,operationUserId}) {
+function createScopedAdapter({requestContext,origin,operationUserId,allowedRoutes}) {
   const trusted=new URL(origin);need(trusted.protocol === 'https:' && trusted.origin === origin && !trusted.username && !trusted.password,'ORIGIN');
-  const routes=new Set(['/Account/LoadSubStoresWithGradeDDLJson','/Product/FindProduct','/Product/LoadProductSummary','/Product/LoadProductsByPage','/Product/QueryProductForPriceSchedule',
-    '/Product/LoadProductPriceScheduleList','/Product/SaveProductPriceSchedule','/Product/FindProductPriceSchedule','/Product/BatchProductPriceSchedule']);
+  const routes=new Set(allowedRoutes);
   async function send(relative,form) {
     need(form === undefined ? relative === '/Setting/Info' : routes.has(relative),'AUDIT_ROUTE');
     const response=await requestContext.fetch(origin+relative,{method:form === undefined ? 'GET':'POST',maxRetries:0,maxRedirects:0,timeout:25000,failOnStatusCode:false,
@@ -308,7 +307,11 @@ function createAuditAdapter({requestContext,origin,operationUserId}) {
   }
   return { post:async(route,form) => (await send(route,form)).json,
     confirmStore:async()=>{ const result=await send('/Setting/Info');const parts=Object.values(result.htmlFields);need(result.html !== undefined || parts.length === 1,'HTML_ENVELOPE');const html=result.html ?? parts[0];
-      const ids=[...html.matchAll(/\bvar\s+userId\s*=\s*['"]([0-9]+)['"]/g)].map(m=>m[1]);need(equal(ids,[id(operationUserId)]),'STORE_MISMATCH'); } };
+      const ids=[...html.matchAll(/\bvar\s+userId\s*=\s*['"]([0-9]+)['"]/g)].map(m=>m[1]);need(equal(ids,[id(operationUserId)]),'STORE_MISMATCH');return {userId:id(operationUserId)}; } };
+}
+function createAuditAdapter(options) {
+  return createScopedAdapter({...options,allowedRoutes:['/Account/LoadSubStoresWithGradeDDLJson','/Product/FindProduct','/Product/LoadProductSummary','/Product/LoadProductsByPage','/Product/QueryProductForPriceSchedule',
+    '/Product/LoadProductPriceScheduleList','/Product/SaveProductPriceSchedule','/Product/FindProductPriceSchedule','/Product/BatchProductPriceSchedule']});
 }
 async function main(args=process.argv.slice(2)) {
   const {values,positionals}=parseArgs({args,allowPositionals:true,options:{help:{type:'boolean'},snapshot:{type:'string'},after:{type:'string'},output:{type:'string'},'operation-key':{type:'string'},'execution-time':{type:'string'},'batch-size':{type:'string',default:'100'}}});
@@ -321,4 +324,4 @@ async function main(args=process.argv.slice(2)) {
   if(result.verified===false)process.exitCode=2;
 }
 if(require.main===module)main().catch(error=>{process.stderr.write(JSON.stringify({error:/^[A-Z][A-Z0-9_]*$/.test(error.code||'')?error.code:'NORMAL_PRICE_FAILED',hint:'Check the Normal-price reference and private journal; never replay uncertain Save/Batch.'})+'\n');process.exitCode=1;});
-module.exports={scopeInput,projectProduct,projectNative,difference,readProducts,scanCatalogue,preparePlan,verifyProducts,verifyCatalogue,executePlan,createAuditAdapter,main};
+module.exports={scopeInput,projectProduct,projectNative,difference,readProducts,scanCatalogue,preparePlan,verifyProducts,verifyCatalogue,executePlan,createAuditAdapter,main,rows,createScopedAdapter};

@@ -358,3 +358,66 @@ Suggested checks completed: realistic parent-owned Normal rows, retained disable
 and salability states, missing wholesale, zero retail, a pending Save under a new
 journal path, and an already aligned no-op catalogue. Fresh discovery repeats remain
 unrun. The test fixtures contain no copied production scripts or business records.
+
+## Existing-group variant creation change review (2026-11-30)
+
+This additive revision adds Python-primary `product_variants.py`, retained Node
+`product-variants.cjs`, a shared synthetic fixture and both test suites. It links
+the new creation/initial-pricing reference to the existing price-schedule helpers
+for later retail/member changes. No invocation name, existing job schema or access
+configuration is removed. The Node catalog adapter reuses the existing bounded
+request transport; the audit adapter's default routes remain unchanged.
+
+| Verification | Result / scope |
+| --- | --- |
+| Isolated complete package suites | **Pass: 79 Node and 40 Python tests.** New variant coverage is 18 Node and 16 Python tests, including a full Python/Node plan comparison. Existing lookup, schedule, Normal, Games and access tests remain included. |
+| Shared behavior | **Pass:** zero opening stock, unchanged default/source data, explicitly selected stores and member prices, source common metadata, target cost/unit mapping, exact IDs, correct string/numeric zero membership association, individual prices, owner IDs, disabled aliases, incomplete groups, altered plans and uncertain-write read-only recovery. |
+| Historical DTOs, offline only | **Pass:** both implementations accept the six captured original product projections and verify the six captured new variant records. Optional native blank fields and explicit new search abbreviations are represented. Real identifiers, products, baselines and task files remain outside the package. |
+| Underlying native operation | Source creation via `SaveProducts` and selected-new-product store copies via `CopyNewProductsToStores` were executed and independently read back in the authorized bounded 2026-11-30 task. This establishes that contract's evidence; it does not authorize another task. |
+| Newly packaged writers | **Pass offline** with synthetic API/transport fixtures. No new production creation, price schedule, inventory edit or disable was executed during packaging. Fresh end-to-end Python CLI login/apply and a concrete host's live Node adapter remain **Not run**. |
+| Runtime tested | Python **3.15.0**, Node **26.8.2**, macOS. Minimum Python 3.10 / Node 24, other platforms and fresh host/model sessions remain **Not run**. |
+| Compatibility scope | Additive code/doc update; no new cross-model, automatic discovery, language-output, native checkout or front-end synchronization claim. |
+
+Required checklist, with untested host/model behavior left open:
+
+- [x] **Metadata correctness.** Existing compliant name/folder retained; bilingual
+  description includes multi-spec creation and validates within its length limit.
+- [x] **Chinese and English discovery.** Trigger wording and equivalent requests
+  are present. Fresh-session selection remains **Not run**.
+- [x] **Instruction clarity.** Existing ordinary-group scope, complete source
+  envelopes, store/UID binding, prices and returned verification fields are explicit.
+- [x] **Workflow determinism.** Review plan → identity/source/collision checks →
+  exclusive journal → one source creation and selected-store copies → independent
+  source/new/group/price verification; existing journals permit reads only.
+- [ ] **Weak-model compatibility.** **Not run**; no minimum-model claim.
+- [x] **Context efficiency.** Conditional reference and scripts reuse existing
+  access, form, journal, lossless parsing and product-row helpers.
+- [ ] **Output language behaviour.** Shared language rules and bilingual examples
+  remain; fresh defaults/overrides are **Not run**.
+- [x] **Output and verification.** Exact new IDs/UIDs and store/barcode gaps are
+  reported; source fields, inventory, member owner/bindings and group membership
+  are independently checked. Checkout is a separate unverified outcome.
+- [x] **Error handling.** Missing/incomplete schema, unknown tiers, wrong identity,
+  disabled alias collisions, corrupt member bindings, concurrent source changes,
+  changed plans and acknowledged/lost-response writes have meaningful fixtures.
+- [x] **Skill dependencies.** Extended the foundation in place; all local imports
+  are bundled and no sibling skill or cycle was added.
+- [x] **Runtime configuration.** Python reuses the existing configured access
+  resolver/session; Node reuses an authorized request channel with bounded routes.
+  Existing synthetic runtime-precedence and credential tests pass.
+- [x] **Setup guidance.** Runtimes, Python CLI and Node module/adapter distinction,
+  private inputs, journals, owner setup and error behavior are documented.
+- [x] **Security.** Synthetic packaged fixtures; production records and runtime
+  scripts stay outside the package. Private journals, exact IDs, route/origin checks
+  and no-replay behavior are tested. Business authorization stays task-specific.
+- [x] **Package boundaries.** All required references/imports are local to the
+  independently copied top-level package; no authoring-checkout path is required.
+- [x] **Reusable scripts.** Python and retained Node paths, inputs/outputs,
+  dependencies, commands and limits are documented and tested with shared data.
+- [x] **Documentation completeness.** Entry point, product/price routes, new
+  reference, evidence and README catalog are updated. No breaking migration.
+- [ ] **Cross-model testing.** **Not run**; no new host/model-family claim.
+
+Suggested regression completed: a category row with `customerUid="0"` retains its
+positive category UID, an individual-customer override stays on the original, and
+an incorrect binding/owner/group returned by a save can never be reported as verified.
