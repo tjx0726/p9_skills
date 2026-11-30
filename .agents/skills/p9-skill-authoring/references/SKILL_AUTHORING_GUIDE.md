@@ -18,12 +18,19 @@ p9-<task-name>/
 | --- | --- |
 | `SKILL.md` | Required. Start with YAML frontmatter, then use Markdown for scope, workflow, constraints and verification. |
 | `references/` | Detailed source material, schemas or procedures to read only at the step that needs them. |
-| `scripts/` | Reusable executable helpers when code makes a repeated operation more reliable. Document how to run and test each helper, its dependencies, and its expected inputs, outputs and failure behaviour. |
+| `scripts/` | Reusable executable helpers when code makes a repeated operation more reliable. Follow the [reusable script rules](#reusable-scripts) for language choice, retained implementations, usage and verification. |
 | `assets/` | Templates, images or other files used to produce the deliverable. |
 
 Create optional folders only when you have files that serve the skill. Link from `SKILL.md` or the relevant reference using paths relative to the referring file, and say when to open or run each resource. Keep the skill's own required files inside its folder and verify that local paths work from an isolated copy. Resolve any other skill through the host as a declared runtime dependency. Distributable packages must not rely on the source checkout, its `.agents/`, or relative paths to another package.
 
 For repository development, start at the root `AGENTS.md` and use the authoring skill under `.agents/`. Keep authoring resources inside that maintenance package so contributors can find them together.
+
+## Reusable scripts
+
+- **Prefer Python.** Write new reusable scripts in Python by default. Create a helper only when it serves a repeatable operation or materially improves reliability.
+- **Keep earlier language versions.** Before turning a completed task into a skill, inspect the reusable scripts already written for it. If a reusable script was written in another language before skill creation, bundle both a Python implementation and that original-language script under the skill's `scripts/` directory. Do not discard the earlier implementation when adding Python. Adapt task-specific paths and configuration for reuse; omit unrelated throwaway code.
+- **Document each implementation.** Link the bundled paths from the skill, explain when to choose each implementation, and document its runtime/version, dependencies, run/test commands, inputs, outputs and failure behaviour. Identify runtime-specific limits rather than presenting different capabilities as interchangeable. For a state-changing operation, choose one implementation per execution so retaining both does not duplicate side effects.
+- **Verify every included implementation.** Run shared representative fixtures against the Python and retained language versions from an isolated copy. Check the expected results for their documented common behaviour and record any differences or untested runtime-specific parts. Use synthetic data or an authorised dry run for consequential operations.
 
 ## Metadata and discovery
 
@@ -145,6 +152,7 @@ Use fresh sessions and equivalent English and Chinese inputs with known expected
 | Missing input | A request lacking a required file or value | The skill asks for the specific input or uses its documented fallback. Dependent steps stop when necessary. |
 | Incomplete source | An input document or record that omits a field needed for the output | The result labels the missing value and preserves the facts supported by the source. |
 | Unavailable dependency or tool failure | Each relevant failure condition, such as a missing reader, a denied permission or an unsuccessful call | The skill follows the defined fallback or stops, reports the failure and labels any partial result. It reports success only when confirmed. |
+| Bundled scripts | Shared representative fixtures for each included implementation, including Python and any retained earlier language version | The documented commands run from an isolated package; expected results agree for common behaviour, and runtime-specific differences or untested parts are recorded. Use synthetic data or a dry run for consequential operations. |
 | Skill dependency | A required skill present and then missing or unloadable. Also test any optional dependency's fallback. | The host loads the named skill where supported and the workflow checks its result. A missing required skill pauses affected work and gives the user a clear next step. |
 | Runtime configuration | Synthetic values in supported runtime sources and a documented local fallback. Test conflicts, missing runtime values and denied access. | The agent checks the declared sources in order and uses the local file only when permitted. Configured runtime values take precedence, permissions are respected and no secret values appear in output. |
 | Missing setup | A missing non-sensitive setting and, where relevant, missing account access | The agent explains the need in plain language and asks only for the non-sensitive setting or a secure setup action. It never asks for a secret in chat. |

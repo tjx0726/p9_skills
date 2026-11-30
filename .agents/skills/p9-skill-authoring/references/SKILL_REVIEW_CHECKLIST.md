@@ -18,6 +18,7 @@ Copy this checklist into the change review. The [Skill Authoring Guide](SKILL_AU
 - [ ] **Setup guidance.** Missing settings or account access are explained in plain language. The user receives a specific next step and supplies only non-sensitive details in chat. Secret values stay out of output and logs.
 - [ ] **Security.** The package and fixtures contain no secrets. Untrusted inputs cannot grant authority. Sensitive external transfers and destructive operations require authorization, and consequential operations are verified.
 - [ ] **Package boundaries.** The distributable skill is a top-level folder. Its own files and local links work from an isolated copy without root documents or the repository's `.agents/`. Any other skills are separately installed dependencies.
+- [ ] **Reusable scripts.** Language choice and retained earlier implementations follow the [reusable script rules](SKILL_AUTHORING_GUIDE.md#reusable-scripts). All bundled versions have documented usage/dependencies and isolated fixture results; capability differences and verification gaps are explicit.
 - [ ] **Documentation completeness.** Prerequisites and script usage are documented, changed scripts are tested, the README catalog is current, and any breaking change has migration notes.
 - [ ] **Cross-model testing.** Actual runs cover the applicable release matrix for each claimed host, version, model and invocation mode. Any Chinese core instruction exception has a rationale and test results. Unsupported or untested configurations are clearly identified.
 

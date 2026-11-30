@@ -5,7 +5,10 @@ description: >-
   {{English trigger phrase}}, including requests about {{中文任务关键词}}.
 ---
 
-<!-- Copy this file to p9-<task-name>/SKILL.md at the repository root. Use the same p9- name in frontmatter and the folder. Resolve all {{placeholders}} and remove this comment. Keep only the sections your skill needs and bundle its required local resources in the folder. -->
+<!--
+Copy this file to p9-<task-name>/SKILL.md at the repository root. Use the same p9- name in frontmatter and the folder. Resolve all {{placeholders}} and remove this comment. Keep only the sections your skill needs and bundle its required local resources in the folder.
+Before packaging code, apply the reusable script rules in ../references/SKILL_AUTHORING_GUIDE.md#reusable-scripts. List the usage and verification details for every bundled implementation below.
+-->
 
 # {{Skill title}}
 
@@ -27,6 +30,7 @@ description: >-
 - **Required input.** {{File, fields or other information and how to recognise valid input.}}
 - **Optional input.** {{Input and the default when absent.}}
 - **Prerequisites.** {{Required tools, versions, access or runtime conditions.}}
+- **Reusable scripts, if any.** {{Bundled paths, when to choose each implementation, runtime/dependencies, run/test commands, inputs, outputs and failure behaviour.}}
 - **Skill dependencies, if any.** {{Existing foundational skill names, required or optional, when to use/load them on this host, passed context, expected result and missing-dependency fallback.}}
 - **Settings or account connections, if any.** {{Exact names, purpose, required or optional, supported runtime sources and any permitted local fallback path.}}
 
