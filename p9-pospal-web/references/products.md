@@ -8,6 +8,11 @@ drifting contract, using lightweight headless first and Tabbit only as the third
 
 ## Read, edit and create
 
+For read-only information or current-price requests, use the bundled
+[Product query script](product-query.md) before recreating request/session code.
+It supports keyword, exact barcode/alias and record-ID modes, and retains distinct
+same-name SKUs. Its output is not authorization to edit any returned product.
+
 1. Query `/Product/LoadProductSummary` and `/Product/LoadProductsByPage` under the
    requested store, then `/Product/FindProduct` for exact details. Search the exact
    barcode and alternate barcodes, then inspect all plausible matches and the detail.

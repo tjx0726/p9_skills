@@ -42,9 +42,10 @@ function archiveHtml(archives) {
 function service(options = {}) {
   const db = state(), calls = [], contexts = [];
   if (options.sparse) db.customer = { number: db.customer.number, email: db.customer.email, qq: '', customerExt: {} };
-  let definitionReads = 0, writes = 0, disposals = 0;
-  const response = (url, value, status = 200) => ({
+  let definitionReads = 0, summaryReads = 0, writes = 0, disposals = 0;
+  const response = (url, value, status = 200, headers = {}) => ({
     url: () => url, status: () => status,
+    headers: () => headers,
     body: async () => Buffer.from(typeof value === 'string' ? value : rawJson(value)),
     dispose: async () => {},
   });
@@ -66,11 +67,36 @@ function service(options = {}) {
           return response(url, { successed: true, msg: options.foreignRoute ? 'https://wrong.example.test/Home' : ORIGIN + '/Home?fromSource=synthetic' });
         }
         if (!signedIn) return response(url, '', 302);
+        if (p === '/Home' && options.landingRedirect) return response(url, '', 302, { location: options.landingRedirect });
         if (p === '/Home') return response(url, '<html>Home</html>');
+        if (p === '/Dashboard') return response(url, '', 302, { location: '/Dashboard/Retail' });
+        if (p === '/Dashboard/Retail') return response(url, '<html>Dashboard</html>');
         if (p === '/Setting/Info') return response(url, `<script>var userId = '${options.wrongStore ? '200' : '100'}';</script>`);
+        if (p === '/Product/LoadProductSummary') {
+          const form = new URLSearchParams(input.data);
+          if (form.get('userId') !== '100' || form.get('groupBySpu') !== 'false' ||
+              form.get('categorysJson') !== '[]' || form.get('enable') !== '1' || !form.get('keyword'))
+            throw new Error('Synthetic search scope mismatch');
+          summaryReads++;
+          return response(url, { successed: true, totalRecord: options.products.length + (options.summaryChange && summaryReads > 1 ? 1 : 0) });
+        }
+        if (p === '/Product/LoadProductsByPage') {
+          const form = new URLSearchParams(input.data), size = Number(form.get('pageSize'));
+          const page = options.repeatPage ? 1 : Number(form.get('pageIndex'));
+          const rows = options.products.slice((page - 1) * size, page * size).map(product =>
+            `<tr data="${product.id}" ${options.missingRowUid ? '' : `data-uid="${product.uid}"`}><td>synthetic</td></tr>`);
+          return response(url, { successed: true, contentView: '<thead><tr><th>Header</th></tr></thead><tbody>' + rows.join('') + '</tbody>' });
+        }
         if (p === '/Product/FindProduct') {
+          if (options.products) {
+            const id = new URLSearchParams(input.data).get('productId');
+            const product = options.products.find(product => String(product.id) === id);
+            if (!product) throw new Error('Wrong synthetic product');
+            return response(url, { successed: true, product: { ...product, ...options.productFields } });
+          }
           if (new URLSearchParams(input.data).get('productId') !== '321') throw new Error('Wrong synthetic product.');
-          return response(url, { successed: true, product: { id: options.wrongProductId ? 322 : 321, uid: '9223372036854775805', userId: 100, barcode: 'TEST-PRODUCT' } });
+          if (options.productRedirect) return response(url, '', 302, { location: options.productRedirect });
+          return response(url, { successed: true, product: { id: options.wrongProductId ? 322 : 321, uid: '9223372036854775805', userId: 100, barcode: 'TEST-PRODUCT', ...options.productFields } });
         }
         if (p === '/Customer/CustomerBaseSetting') {
           definitionReads++;

@@ -5,9 +5,10 @@ description: >-
   higher-level P9 workflows and direct user tasks. Prefer verified business APIs,
   then a configured lightweight headless browser, then Tabbit control when needed.
   Load as a skill dependency when another workflow needs store and permission
-  checks, products and barcodes, purchasing and stock transfers, members and Games
+  checks, product information, store prices and full-catalogue Normal price alignment,
+  barcodes, purchasing and stock transfers, members and Games
   interests, price schedules, promotions, coupons and count cards
-  (底层技能、技能依赖、银豹网页后台、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
+  (底层技能、技能依赖、银豹网页后台、商品查询、门店售价、Normal会员价全量核对、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
   Scope is the web back office; native checkout automation is separate.
 ---
 
@@ -20,6 +21,9 @@ the resulting business records. Creating, reading or installing this skill does 
 request a business transaction. Accept English and Chinese; use the user's requested
 output language, otherwise the primary language of the request. Preserve identifiers,
 field names and menu labels. Use the same workflow in either language.
+
+For a request about P9's own product prices, read the scoped PosPal product's
+`sellPrice`. Supplier RRP and other retailers' prices answer a different request.
 
 ## Reuse by higher-level skills
 
@@ -56,11 +60,27 @@ caller. A dependency does not extend the user's authorization or account permiss
 - Settings, credential aliases, private local fallback and test authorization are in
   [Access and scope](references/access-and-scope.md). Read it before the first login
   or business operation. An existing valid session does not need a fresh password.
-- Bundled helpers use Node.js 24+ standard library. The direct helper accepts an
+- Existing Node helpers use Node.js 24+ standard library. The direct helper accepts an
   existing APIRequestContext or an installed Playwright 1.46+ `request.newContext()` factory;
   it never launches a browser. Another authorized in-memory HTTP/CookieJar transport
   may use the same contracts. See [Direct API](references/direct-api.md) for executable
   examples, encoding and independent readback. No persistent cookie export is needed.
+- For read-only product lookup by name, exact main/alternate barcode or record IDs,
+  use [Product query](references/product-query.md): prefer its Python 3.10+ standard-library
+  script, retaining the Node.js 24+ version for existing Node request contexts. Both
+  run without Playwright or a browser; existing sessions remain preferred.
+- For an authorized immediate retail/member adjustment, use
+  [Price schedule](references/price-schedule.md): Python is the primary prepare/apply
+  CLI; the retained Node module serves an existing authorized adapter. Match exact
+  affected stores and member categories, preserve other fields and keep the private
+  once-only journal. Choose one implementation for the operation.
+- For a complete catalogue check or authorized Normal-price alignment to each SKU's
+  current retail, use [Normal price audit](references/normal-price-audit.md). It covers
+  explicit and missing-tier fallback differences, enabled/disabled scope, per-store
+  batches and a final full rescan. Python is primary; retain the Node implementation
+  for existing authorized contexts. Pass the verified Normal category owner separately
+  from the operation and affected stores. Do not replay a completed adjustment when
+  the current request is only to maintain or test the skill.
 
 ## Workflow
 
@@ -81,7 +101,9 @@ caller. A dependency does not extend the user's authorization or account permiss
    | Product lookup/edit/create, extra barcodes, multi-spec or unit conversions, assembly strategy | [Products](references/products.md) |
    | Purchase creation/confirmation, linked or independent receipt, two-store transfer | [Stock flow](references/stock-flow.md) |
    | Member lookup/create/edit/delete, custom fields or one Games interest | [Members and Games](references/members-and-games.md) |
-   | Price schedule, discount/package activity, owned coupon or independent count card | [Pricing and marketing](references/pricing-and-marketing.md) |
+   | Full catalogue Normal/default-price audit and authorized batch correction | [Normal price audit](references/normal-price-audit.md) |
+   | Immediate retail and existing member-tier price adjustment | [Price schedule](references/price-schedule.md) |
+   | Scheduled pricing, discount/package activity, owned coupon or independent count card | [Pricing and marketing](references/pricing-and-marketing.md) |
    | Other visible modules, missing setup, permissions or failure | [Access and scope](references/access-and-scope.md) |
 
 3. **Prepare the exact change.** Read fresh objects through the applicable verified
@@ -135,5 +157,13 @@ the partial result and unresolved state if independent reconciliation is unavail
 - “Using the authorized PosPal session API, check this store's permissions and add an alternate
   barcode to the specified existing product without changing stock.”
 - “请在银豹网页后台核对指定门店的采购单，按本批实收数量入库并回查库存。”
+- “Check our current PosPal selling prices for this product in the two stores.”
+- “查一下我们银豹里这个商品的售价，按门店列出，保留同名商品的条码。”
+- “Create and execute one immediate price schedule for these exact products in the
+  two stores, changing retail and the selected member tiers while preserving other prices.”
+- “把这几款指定商品在两店的售价及指定会员价调成同一个金额，开调价单并回查结果。”
+- “Audit every enabled and disabled product in the approved stores and align only
+  mismatched Normal prices with each product's current selling price.”
+- “全量检查指定门店所有商品，把不同于默认售价的 Normal 会员价修正，并回查其他价格和库存。”
 - “For the selected member, change only the specified Games interest and verify that
   the complete custom value and other details are preserved.”

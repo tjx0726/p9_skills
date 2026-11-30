@@ -15,9 +15,41 @@ Do not collapse these levels into “tested”. Upgrade evidence only after an a
 authorized run, and describe the result without secrets, real account values, member
 records, cookies, browser endpoints or historical production payloads.
 
-## Execution revision
+## Product query revision (2026-11-29)
 
-This revision changes the default route, preserving the invocation name:
+The existing package now includes the preferred Python `query_products.py` and
+retains `query-products.cjs`, composing `access.cjs` and `direct.cjs`. Task-specific
+paths, accounts and original payloads were removed while generalising the earlier
+query procedure. Both standard-library transports are restricted to login and
+product/store reads. Name
+search reads complete pages without merging specifications; exact barcode mode
+filters main/alternate codes after independent detail reads. Results use `sellPrice`,
+retain missing/zero values and report incomplete coverage. Named `pospal_<block>_*`
+credential aliases preserve existing source precedence and block identity.
+
+The owner landing sequence now permits three bounded, same-origin GET redirects
+among the observed `/Home`, `/Dashboard` and `/Dashboard/Retail` paths. Business
+requests still reject redirects; no password or business operation is replayed.
+The visible-store selector's URL-encoded POST contract was separately observed;
+its returned visibility is not an organization roster.
+
+Validation host: Codex desktop on macOS, Python **3.15.0**, Node.js **v26.8.2**,
+2026-11-29. Desktop
+build/model identifiers were not exposed for this review. The offline suite uses
+synthetic data with no external network. A bounded authorized live run of the new
+Node CLI verified owner authentication, store binding, keyword search, independent
+detail/UID readback and exact alternate-barcode filtering. The Python CLI separately
+verified an exact alternate-barcode query on the same authorized tenant. No production credential,
+store/product identifier, price, raw response or session state is retained here.
+Live multi-page, disabled-record, employee and checkout behaviour were not tested.
+The newly documented minimum runtimes (Python 3.10 and Node 24) were not separately
+run for this change; the actual tested versions are recorded above.
+
+See the current review below. Older records retain their original dates and scope.
+
+## Historical API-first revision (2026-11-27)
+
+The 2026-11-27 revision changed the default route, preserving the invocation name:
 **verified reverse-engineered business API → configured lightweight headless browser
 → Tabbit control**. A request-only context needs no browser process. Reuse a current
 authorized request channel; otherwise the established owner login can use in-memory
@@ -57,7 +89,7 @@ orders, IDs, account files, member rows and raw captures were not bundled.
 | Member base/private fields and Games | `会员功能调用链.md`, 2026-10-10 sections on structured titles, capacity/text limits and cross-store initialization: title JSON, actual owner/key binding, JSON save and independent complete readback. Confirmed P9 new-member default explicitly initializes all zero when no interests are specified; it is not a universal tenant default. |
 | Separate member experiments and limits | The 2026-10-09/10 sequence tested remarks, base/private values, shared field count, Games and title metadata separately. UI limits were remarks 128, values 20, title 10; web API English/common Chinese 255 complete, 256 truncated despite success. The 255-Chinese value was 765 bytes; emoji/combining boundaries remain unknown. Basic/private share 30 definitions. The 76-character test/restoration, later three-store/202-member zero initialization and in-place 237-character title change were separate historical experiments, never a default bulk action. |
 | Member single deletion | Official [member guide](https://blog.pospal.cn/kb/1177) documents the edit/trash route and no bulk deletion. No current-tenant deletion was tested here. |
-| Price schedule | Product report/frozen mapping 2026-10-11: local editor inspection; separate Mac scheduled Save and subsequent fresh-state observation, no Batch. Immediate Save→Batch was source-mapped, not executed. Exact missing serialization must be observed before new writes. Official [price guide](https://blog.pospal.cn/kb/2479) is general guidance; no current production execution was tested. |
+| Price schedule | Product report/frozen mapping 2026-10-11 established editor/scheduled-Save observations only. On 2026-11-29, one authorized immediate retail/existing-member-tier Save→readback→Batch flow was executed and verified for two assigned stores; the unassigned operation-store copies and protected fields were checked. See [Price schedule](price-schedule.md) for the exact bounded contract. Scheduled execution, cost/label/automatic-discount branches and native checkout remain unverified. Official [price guide](https://blog.pospal.cn/kb/2479) is general guidance. |
 | Discount, stepped and package promotions | Official [discount guide](https://blog.pospal.cn/kb/2195), [stepped guide](https://blog.pospal.cn/kb/28774) and [package guide](https://blog.pospal.cn/kb/28778): documented menus/conditions, not tenant-specific save or checkout verification. |
 | Owned coupons | `优惠券核销与有效期.md`: historical bounded rule/instance behavior; official [coupon guide](https://blog.pospal.cn/kb/2082) supplies web navigation. Single-instance expiry extension was not proven; fixed-rule changes must not be generalized to relative validity. |
 | Independent count cards | Official [count-card guide](https://blog.pospal.cn/kb/109): definitions and web detail routes; current-role purchase/redemption controls are unverified. No course/third-party API prerequisite is imposed. |
@@ -67,7 +99,7 @@ Official pages above were opened on 2026-11-27. They contain both older and newe
 navigation; use the page version actually available. Backend verification does not
 certify native display, checkout pricing, synchronization, accounting or a new role.
 
-## Local verification record
+## Local verification record (2026-11-27)
 
 Authoring date: 2026-11-27. Target: locally discoverable Codex skill on this Windows
 host. Independent discovery used **Codex 0.169.0-alpha.11.1**; the authoring desktop/model
@@ -98,7 +130,7 @@ node --test tests/access.test.cjs tests/games.test.cjs tests/direct.test.cjs
 | Global installed/source equality | **Pass**: all 16 source, installed and isolated files match by per-file SHA-256. The updated installed entry also passes Skill Creator validation. The installation follows the existing user-level `.agents/skills` convention; the prior installed package was retained privately for recovery. |
 | User-level discovery | **Pass, independently verified**: a fresh Codex 0.169.0-alpha.11.1 app-server outside this repository returned `p9-pospal-web` from `skills/list`, with `enabled=true` and `scope=user`. This confirms registration/discovery, not natural-language automatic selection or a completed business task. |
 
-## P9 review checklist and release gaps
+## P9 review checklist and release gaps (2026-11-27)
 
 | Checklist area | Review result |
 | --- | --- |
@@ -128,5 +160,201 @@ adds a general web entry point, employee-mode form handling, private access pars
 Games logic and broader marketing routes. It intentionally does not carry that
 workflow's automatic three-store updates, brand/MSRP/tax defaults, local report writes
 or native-input adapters: those depend on a different task's authorization and inputs.
+
+## P9 product-query change review (2026-11-29)
+
+No breaking input/invocation change or credential-file migration is required.
+Changed resources: the skill entry point and catalog; access/direct helpers and
+their regression fixtures; the new product-query CLI/test/reference; the access,
+direct, products and evidence references; and placeholder-only settings comments.
+
+| Verification | Result |
+| --- | --- |
+| Source and isolated skill-folder regression suites | **Pass: 43 Node tests and 6 Python tests**, zero failures. Includes existing Games flows and 13 shared product-query scenarios. |
+| Shared implementation fixtures | **Pass: 13 scenarios** produce matching Python/Node query results and business error codes, including full/limited paging, exact main/alias barcodes, zero/missing prices, changed identities and rejected logins. CLI parser codes differ as documented. |
+| Standalone CLI help and sanitised invalid-argument/missing-setup output | **Pass** in the executable suite. |
+| Skill Creator metadata validation | **Pass** on the isolated package. |
+| Internal Markdown paths/anchors | **Pass: 28 links**, all within the isolated package. |
+| Credential/production-data scan | **Pass** for this change and the distributable package; no working values, local project paths or production identifiers added. |
+| Live owner keyword/alternate-barcode query | **Pass**, bounded read-only Node keyword/alias and Python alias CLI runs; live values are not packaged. |
+| Fresh-model discovery/language matrix, live multi-page/disabled/employee/checkout | **Not run**; no compatibility/completion claim for these cases. |
+
+- [x] **Metadata correctness.** Existing `p9-pospal-web` name/folder preserved;
+  bilingual discovery description updated. Metadata validation recorded at handoff.
+- [x] **Chinese and English discovery.** Static discovery terms and equivalent
+  request examples cover store product prices. Fresh-session automatic selection is
+  **Not run**, and no new automatic-discovery compatibility claim is made.
+- [x] **Instruction clarity.** Three selectors, one-store scope, setup, current
+  price field, output fields, exit codes and missing/partial states are defined.
+- [x] **Workflow determinism.** Summary → complete pages → identity/detail reads;
+  changes, denied access and response drift fail without a business write/replay.
+- [ ] **Weak-model compatibility.** **Not run**; no lowest-model claim is made.
+- [x] **Context efficiency.** The entry point routes to the single query reference;
+  the script removes repeated ad hoc login/search code and needs no sibling skill.
+- [ ] **Output language behaviour.** Shared English/Chinese rules remain in the
+  entry point; fresh-session defaults and language overrides are **Not run**.
+- [x] **Output and verification.** Exact record/store/UID binding, barcode filtering,
+  full-page counts, missing/zero price and partial coverage have executable checks.
+- [x] **Error handling.** Synthetic cases cover malformed selectors, repeated/missing
+  rows, changing totals, wrong identity, rejected/foreign redirects, transport failure
+  and oversized bodies. Missing setup/CLI errors do not log raw exception details.
+- [x] **Skill dependencies.** This is the existing PosPal foundation; access and
+  business contracts are reused internally, with no new skill dependency or cycle.
+- [x] **Runtime configuration.** Synthetic alias, source-order, duplicate/conflict,
+  multi-store ambiguity and denial checks pass; live local named blocks were used
+  without printing credentials. A live secure-manager connection is **Unverified**.
+- [x] **Setup guidance.** Private setup/reconnect instructions remain authoritative;
+  CLI inputs contain no passwords and an existing staff session can be injected.
+- [x] **Security.** The native transport enforces read-route/origin scope and holds
+  cookies only in memory. Fixtures are synthetic; live values remain external.
+- [x] **Package boundaries.** Script, helpers, tests and relative references are
+  bundled in this root-level skill. Isolated-copy tests/links are checked at handoff.
+- [x] **Reusable scripts.** Python is the preferred implementation, the earlier
+  Node implementation is retained, and both are linked/documented with standard-library
+  prerequisites and isolated shared-fixture results. Existing Node contexts and
+  Python no-redirect openers have distinct adapters; CLI parser codes may differ.
+- [x] **Documentation completeness.** Runtime, flags, module interface, fields,
+  failure behaviour, verification command and README catalog are updated.
+- [ ] **Cross-model testing.** **Not run**; no new host/model-family compatibility
+  claim is made. The actual Python/Node runtimes and bounded live coverage are stated above.
+
+Suggested regression cases include separate old/new same-name SKUs, leading-zero
+alias barcodes, a zero current price with a populated RRP/cost, and a search exceeding
+the configured page cap. These cases are included in the offline suite.
 The repository's delivery-reconciliation skill remains separate; mail/Drive originals,
 spreadsheet manifests and publishing are not required for a PosPal web task.
+
+
+## P9 immediate-price-schedule change review (2026-11-29)
+
+This additive revision preserves existing lookup invocations and outputs. It adds
+Python `price_schedule.py`, retained Node `price-schedule.cjs`, shared synthetic
+price fixtures, both regression suites and the price-schedule reference. It also
+updates the entry-point routing, pricing/evidence references and README catalog.
+The Python base form encoder now accepts repeated name/value pairs; its read-only
+route allowlist is unchanged. No credential-file migration is required.
+
+| Verification | Result / scope |
+| --- | --- |
+| Runtime | Python **3.15.0**, Node.js **26.8.2**. Declared minimum Python 3.10 / Node 24 versions were **Not run** separately. |
+| Source and independent package-copy tests | **Pass: 49 Node and 14 Python tests**, zero failures. Existing member/access/query regression coverage remains included. |
+| Shared implementations | **Pass:** 13 existing query cases plus matching price plans, decoded wire forms and seven price-execution/recovery cases. Synthetic Save/Batch counts prove no replay in those cases. |
+| Python CLI | **Pass:** offline plan output, scope refusal before access/journal creation, sanitised invalid arguments and help. |
+| Actual immediate business operation | **Pass:** one authorized Save, independent saved-rule verification and one Batch, followed by state/list/assignment and full product readback. Two assigned stores, four products each, retail plus three authorized member tiers: 32 requested price fields. Four unassigned operation-store records were also protected. IDs, order number and raw records remain in the private task audit, not this package. |
+| Reusable functions against real DTOs | **Pass, read-only:** both implementations prepared and verified the completed task's private form/rule/product artifacts, checking 12 records including eight affected records. No new live write was issued by either reusable writer. |
+| New writer transport / Node adapter | Python request encoding and exact-ID response normalization pass synthetic transport checks. The complete new Python writer and a concrete retained Node browser adapter were **Not run** against production; the authorized business flow used the independently observed same-session request contract. |
+| Metadata, package links and production-data scan | **Pass** from the isolated revision; all bundled links remain internal and no credentials, production identifiers, task paths or raw business artifacts are distributed. |
+| Checkout/client sync, scheduling and other write branches | **Not run**. No claim for native checkout/physical scan/labels, scheduled time zones, purchase-price changes, new member tiers or automatic all-grade discount calculation. |
+| Discovery/language/model matrix | **Not run** for fresh automatic/explicit selection, bilingual output overrides, lowest-capability model or a second model family. Prior discovery evidence remains historical. |
+
+Checklist copied from the repository authoring review, with unverified cases left
+open rather than counted as passes:
+
+- [x] **Metadata correctness.** Existing compliant name/folder/frontmatter retained;
+  metadata validator passes.
+- [x] **Chinese and English discovery.** Static trigger terms and equivalent
+  immediate-price examples are present. Fresh automatic selection is **Not run**.
+- [x] **Instruction clarity.** Operation owner versus affected stores, exact SKU/tier
+  scope, supported row schema, one-price input, journal, result and runtime limits
+  are explicit in the linked reference.
+- [x] **Workflow determinism.** Fresh baseline → prepare/review → journal → Save
+  once → saved-rule read → Batch once → rule/product verification. Uncertain saves
+  and existing journals cannot replay writes.
+- [ ] **Weak-model compatibility.** **Not run**; no weakest-model claim.
+- [x] **Context efficiency.** Detailed price contracts and usage live in one
+  conditional reference; the entry point only routes the task.
+- [ ] **Output language behaviour.** English/Chinese rules and examples retained;
+  fresh language defaults and explicit overrides are **Not run**.
+- [x] **Output and verification.** Full-record comparisons cover requested prices
+  and protected fields, including unassigned operation records and persisted timing
+  rules. Backend execution remains distinct from checkout acceptance.
+- [x] **Error handling.** Shared negative fixtures cover duplicate markers,
+  concurrent tier prices, uncertain Save, uncertain Batch before/after execution,
+  stock side effects, unsupported fields, scope drift and wrong CLI operation ID.
+- [x] **Skill dependencies.** Existing PosPal foundation extended in place. Bundled
+  helpers are reused; no new external skill dependency or circular import.
+- [x] **Runtime configuration.** Existing runtime/binding/private-local precedence
+  remains authoritative. Synthetic access tests still pass; live secret-manager
+  integration remains **Unverified**.
+- [x] **Setup guidance.** Credential block and expected operation ID are named;
+  private setup/reconnect instructions are reused, with no secret CLI arguments.
+- [x] **Security.** Synthetic distributable fixtures, explicit write routes and
+  exact identity checks; journals and real task records stay outside the package.
+  The list marker is documented as a duplicate check rather than a server lock.
+- [x] **Package boundaries.** Required code, fixtures and references run from an
+  independent top-level package copy without repository authoring files.
+- [x] **Reusable scripts.** Python primary and retained Node versions are linked,
+  both tested against shared fixtures. The Node adapter requirement and separate
+  per-runtime journals are documented; select one implementation per operation.
+- [x] **Documentation completeness.** Runtimes, usage, job schema, exits, recovery,
+  capability differences, tests, catalog and current evidence limits are recorded.
+- [ ] **Cross-model testing.** **Not run**; no new model-family/host claim.
+
+Suggested improvements completed here: shared realistic recovery/side-effect cases
+were added, and obsolete immediate-flow wording was replaced with the bounded
+observed contract. Fresh discovery repeats remain unrun.
+
+
+## P9 Normal catalogue alignment change review (2026-11-30)
+
+This additive revision extends the existing foundation with `normal_prices.py`
+(Python primary), retained `normal-prices.cjs`, one shared synthetic fixture and
+both test suites. It adds the conditional Normal-audit reference and updates the
+entry point, price/marketing routes and README catalog. Existing fixed-amount and
+lookup inputs remain unchanged; no credential-file migration is required.
+
+| Verification | Result / scope |
+| --- | --- |
+| Source and independent package-copy suites | **Pass: 61 Node and 24 Python tests**, zero failures. New Normal coverage comprises 12 Node and 10 Python tests; earlier lookup, price, Games and access coverage remains included. |
+| Shared Normal behavior | **Pass:** complete normalized audit/plan output, decoded Save forms and six mutation/recovery scenarios agree across both implementations. Paging, bounded detail fallback and negative cases run in both suites. |
+| Real task artifacts, read-only | **Pass:** both implementations reproduce 199 changes across 6,621 enabled/disabled store-product records, including 17 new Normal tiers; full-product checks cover all 199 affected records and the after-catalogue check finds zero remaining differences. Complete plans agree between Python and Node. Real IDs, products and orders remain outside this package. |
+| Underlying business contract | The authorized 2026-11-29 operation executed four independently verified documents across three approved stores. It included unchanged zero retail, disabled records, existing and new Normal tiers, parent-owned member categories and a blocked salability flag. This is historical evidence for that bounded contract, not new permission. |
+| New reusable writer | **Pass offline** against synthetic service/transport fixtures. **Not run against production** as a complete new Python CLI or a concrete host/browser adapter. Skill authoring issued no new production adjustment. |
+| Runtime | Python **3.15.0**, Node.js **26.8.2** on the authoring macOS host. Minimum Python 3.10 / Node 24 and other platforms were **Not run** separately. |
+| Metadata, links and isolated package | **Pass**: metadata validates; references, script imports, fixtures and both language suites run without repository authoring resources or a source-checkout path. |
+| Security and production-data scan | **Pass**: no actual credentials, tenant/account/product/category/order IDs or private task paths are included in the new distributable resources. Private outputs/journals are kept outside the package. |
+| Fresh model/language/discovery matrix | **Not run** for automatic or explicit selection in a fresh host session, bilingual output overrides, the weakest intended model or a second model family. No new compatibility claim is made. |
+| Native and concurrent outcomes | Native checkout, label/client synchronization, live concurrent catalogue changes and other marketing/cost/scheduling branches remain **Unverified**. |
+
+Required checklist copied from the repository review, with verification gaps open:
+
+- [x] **Metadata correctness.** Compliant existing name/folder and metadata retained;
+  description now includes catalogue-wide Normal alignment and passes validation.
+- [x] **Chinese and English discovery.** Both trigger terms and equivalent request
+  examples are present. Fresh-session selection is **Not run**.
+- [x] **Instruction clarity.** Scope, full coverage, Normal owner/affected store
+  binding, zero/disabled/fallback cases, output and failure conditions are explicit.
+- [x] **Workflow determinism.** Audit → reviewable per-product plan → fresh audit and
+  batch baseline → journal → Save/read/Batch → full-product check → complete rescan.
+- [ ] **Weak-model compatibility.** **Not run**; no lowest-model claim.
+- [x] **Context efficiency.** The entry point routes only relevant catalogue work to
+  the new reference. Existing access/form/rule helpers are reused.
+- [ ] **Output language behaviour.** Shared rules and bilingual examples exist;
+  fresh language defaults and explicit overrides are **Not run**.
+- [x] **Output and verification.** Plans expose old/new prices and counts. Full
+  target records plus all supported catalogue projections are independently checked.
+- [x] **Error handling.** Cases include malformed scope/date, missing fallback,
+  owner mismatch, partial/repeated pages, wrong stores, denied access, plan edits,
+  duplicate operation keys, uncertain writes and protected-field changes.
+- [x] **Skill dependencies.** Existing PosPal foundation extended in place, with
+  bundled imports and no new sibling skill or cycle.
+- [x] **Runtime configuration.** Python reuses the established runtime/binding/local
+  access resolver; Node borrows an authorized request context. Existing access tests
+  still pass. Live secure-manager bindings remain **Unverified**.
+- [x] **Setup guidance.** Named non-secret scope fields, approved owner setup and
+  retained Node adapter requirements are documented; no secret is a CLI argument.
+- [x] **Security.** Synthetic fixtures, lossless IDs, route/origin restrictions,
+  private output guards and exclusive/atomic journals are covered. Current user
+  authorization remains separate from installing or testing the skill.
+- [x] **Package boundaries.** All required code and references are within the
+  top-level skill and verified from its independent copy.
+- [x] **Reusable scripts.** Python and retained Node versions are linked, documented
+  and tested with shared fixtures; CLI/transport and journal differences are explicit.
+- [x] **Documentation completeness.** Usage, runtime versions, scope schema, outputs,
+  exits, recovery, evidence limits and catalog are updated; no breaking migration.
+- [ ] **Cross-model testing.** **Not run**; no new host/model-family claim.
+
+Suggested checks completed: realistic parent-owned Normal rows, retained disabled
+and salability states, missing wholesale, zero retail, a pending Save under a new
+journal path, and an already aligned no-op catalogue. Fresh discovery repeats remain
+unrun. The test fixtures contain no copied production scripts or business records.

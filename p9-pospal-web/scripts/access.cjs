@@ -20,6 +20,12 @@ function canonical(key) {
     '工号密码': 'staff_password', '员工密码': 'staff_password',
   };
   if (aliases[name]) return aliases[name];
+  const scoped = /^pospal_([a-z][a-z0-9_-]*)_(username|password)$/.exec(name);
+  if (scoped) {
+    if (scoped[1] === 'master') return `master_${scoped[2] === 'username' ? 'account' : 'password'}`;
+    if (/^account\d+$/.test(scoped[1])) return scoped[1] + (scoped[2] === 'password' ? '_password' : '');
+    return `${scoped[1]}.${scoped[2] === 'username' ? 'account' : 'password'}`;
+  }
   const numbered = /^(?:门店|子账号)(\d+)(账号|密码)?$/.exec(name);
   if (numbered) return `account${numbered[1]}${numbered[2] === '密码' ? '_password' : ''}`;
   if (/^account\d+密码$/.test(name)) return name.replace('密码', '_password');
@@ -82,11 +88,17 @@ function resolveCredentials({ block, mode, identityMode, expectedAccount,
     return values[0];
   }
   function get(key) {
-    if (present(runtime[key])) return { value: runtime[key], source: 'runtime', key };
-    let bound;
-    try { bound = bindings[key]; }
-    catch { fail('Secure binding access failed; use the approved reconnect route.'); }
-    if (present(bound)) return { value: bound, source: 'binding', key };
+    const scoped = /^(master)_(account|password)$/.exec(key) || /^([a-z][a-z0-9_-]*)\.(account|password)$/.exec(key);
+    const numbered = /^(account\d+)(_password)?$/.exec(key);
+    const names = scoped ? [key, `pospal_${scoped[1]}_${scoped[2] === 'account' ? 'username' : 'password'}`]
+      : numbered ? [key, `pospal_${numbered[1]}_${numbered[2] ? 'password' : 'username'}`] : [key];
+    for (const [source, entries] of [['runtime', runtime], ['binding', bindings]]) {
+      let values;
+      try { values = names.map(name => entries[name]).filter(present); }
+      catch { fail('Secure binding access failed; use the approved reconnect route.'); }
+      if (new Set(values).size > 1) fail('Conflicting aliases in the selected credential block.');
+      if (values.length) return { value: values[0], source, key };
+    }
     return { value: localValue(key), source: 'local', key };
   }
   block ||= get('POSPAL_STORE').value;
@@ -94,7 +106,7 @@ function resolveCredentials({ block, mode, identityMode, expectedAccount,
   if (!block) fail('Select the target store block or provide an established store mapping.');
   if (block === 'default') {
     localValue('account');
-    const names = new Set([...Object.keys(runtime), ...Object.keys(bindings),
+    const names = new Set([...Object.keys(runtime).map(key => canonical(key) || key), ...Object.keys(bindings).map(key => canonical(key) || key),
       ...locals.flatMap(entries => [...entries.keys()])]);
     if ([...names].some(key => /^(master_account|account\d+|.+\.account)$/.test(key) && get(key).value)) {
       fail('Unsectioned credentials cannot identify a store in a multi-store source.');

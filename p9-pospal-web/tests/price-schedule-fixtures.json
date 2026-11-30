@@ -1,0 +1,277 @@
+{
+  "source": {
+    "rule": {
+      "id": 0,
+      "userId": 100,
+      "assignUserIds": [
+        "101",
+        "102"
+      ],
+      "timeType": "0",
+      "executionType": "0",
+      "executionTime": "2001-01-01 12:00:00",
+      "remark": "Synthetic price operation"
+    },
+    "items": [
+      {
+        "barcode": "000-BOX",
+        "productUid": "9223372036854775801",
+        "discount": "100",
+        "oldSellPrice": "16",
+        "presetPrice": "16.00",
+        "sellPrice2": "16",
+        "oldStock": "0",
+        "oldBuyPrice": 5.5,
+        "tmpIsCustomerDiscount": false,
+        "productCustomerPrices": [
+          {
+            "customerCategoryUid": "800000000000000001",
+            "price": "16",
+            "productUid": "9223372036854775801"
+          },
+          {
+            "customerCategoryUid": "800000000000000002",
+            "price": "14",
+            "productUid": "9223372036854775801"
+          },
+          {
+            "customerCategoryUid": "800000000000000003",
+            "price": "14",
+            "productUid": "9223372036854775801"
+          },
+          {
+            "customerCategoryUid": "800000000000000004",
+            "price": "12",
+            "productUid": "9223372036854775801"
+          }
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "operationUserId": "100",
+    "assignUserIds": [
+      "101",
+      "102"
+    ],
+    "products": [
+      {
+        "uid": "9223372036854775801",
+        "barcode": "000-BOX"
+      }
+    ],
+    "categoryUids": [
+      "800000000000000001",
+      "800000000000000002",
+      "800000000000000003"
+    ],
+    "operationKey": "test-price-operation-01"
+  },
+  "price": "17.00",
+  "before": [
+    {
+      "id": "321",
+      "uid": "9223372036854775801",
+      "userId": 100,
+      "barcode": "000-BOX",
+      "name": "Synthetic Box",
+      "sellPrice": 16,
+      "sellPrice2": 16,
+      "buyPrice": 5.5,
+      "customerPrice": 16,
+      "stock": 0,
+      "enable": 1,
+      "updatedDatetime": "before",
+      "customerPrices": [
+        {
+          "id": "1000",
+          "uid": "700000000000001000",
+          "userId": 100,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "price": 16,
+          "salable": 1
+        },
+        {
+          "id": "1001",
+          "uid": "700000000000001001",
+          "userId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "price": 14,
+          "salable": 1
+        },
+        {
+          "id": "1002",
+          "uid": "700000000000001002",
+          "userId": 100,
+          "categoryUid": "800000000000000003",
+          "categoryTxtUid": "800000000000000003",
+          "customerUid": "0",
+          "price": 14,
+          "salable": 1
+        },
+        {
+          "id": "1003",
+          "uid": "700000000000001003",
+          "userId": 100,
+          "categoryUid": "800000000000000004",
+          "categoryTxtUid": "800000000000000004",
+          "customerUid": "0",
+          "price": 12,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": "0",
+          "uid": "0",
+          "userId": "0",
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 16,
+          "minutesForFree": 0
+        }
+      ]
+    },
+    {
+      "id": "322",
+      "uid": "9223372036854775801",
+      "userId": 101,
+      "barcode": "000-BOX",
+      "name": "Synthetic Box",
+      "sellPrice": 16,
+      "sellPrice2": 16,
+      "buyPrice": 5.5,
+      "customerPrice": 16,
+      "stock": 2,
+      "enable": 1,
+      "updatedDatetime": "before",
+      "customerPrices": [
+        {
+          "id": "1010",
+          "uid": "700000000000001010",
+          "userId": 101,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "price": 16,
+          "salable": 1
+        },
+        {
+          "id": "1011",
+          "uid": "700000000000001011",
+          "userId": 101,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "price": 14,
+          "salable": 1
+        },
+        {
+          "id": "1012",
+          "uid": "700000000000001012",
+          "userId": 101,
+          "categoryUid": "800000000000000003",
+          "categoryTxtUid": "800000000000000003",
+          "customerUid": "0",
+          "price": 14,
+          "salable": 1
+        },
+        {
+          "id": "1013",
+          "uid": "700000000000001013",
+          "userId": 101,
+          "categoryUid": "800000000000000004",
+          "categoryTxtUid": "800000000000000004",
+          "customerUid": "0",
+          "price": 12,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": "0",
+          "uid": "0",
+          "userId": "0",
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 16,
+          "minutesForFree": 0
+        }
+      ]
+    },
+    {
+      "id": "323",
+      "uid": "9223372036854775801",
+      "userId": 102,
+      "barcode": "000-BOX",
+      "name": "Synthetic Box",
+      "sellPrice": 16,
+      "sellPrice2": 16,
+      "buyPrice": 5.5,
+      "customerPrice": 16,
+      "stock": 4,
+      "enable": 1,
+      "updatedDatetime": "before",
+      "customerPrices": [
+        {
+          "id": "1020",
+          "uid": "700000000000001020",
+          "userId": 102,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "price": 16,
+          "salable": 1
+        },
+        {
+          "id": "1021",
+          "uid": "700000000000001021",
+          "userId": 102,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "price": 14,
+          "salable": 1
+        },
+        {
+          "id": "1022",
+          "uid": "700000000000001022",
+          "userId": 102,
+          "categoryUid": "800000000000000003",
+          "categoryTxtUid": "800000000000000003",
+          "customerUid": "0",
+          "price": 14,
+          "salable": 1
+        },
+        {
+          "id": "1023",
+          "uid": "700000000000001023",
+          "userId": 102,
+          "categoryUid": "800000000000000004",
+          "categoryTxtUid": "800000000000000004",
+          "customerUid": "0",
+          "price": 12,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": "0",
+          "uid": "0",
+          "userId": "0",
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 16,
+          "minutesForFree": 0
+        }
+      ]
+    }
+  ]
+}

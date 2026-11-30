@@ -11,6 +11,17 @@ issue/sale of an entitlement and redemption are separate outcomes.
 
 ## Price schedules (调价单)
 
+For a catalogue-wide Normal-versus-default audit or correction, use
+[Normal price audit](normal-price-audit.md). This separately verified branch keeps
+each SKU's own retail amount, handles missing Normal tiers and preserves discount
+mode, salability and other grades across enabled/disabled store records.
+
+For the verified immediate retail/existing-member-tier branch, read
+[Price schedule](price-schedule.md) for the exact Save → readback → Batch contract,
+Python primary and retained Node helpers, private journals and full product checks.
+Its observed execution on 2026-11-29 supersedes the earlier immediate mapping limit
+below for that bounded branch only.
+
 Official [price-schedule instructions](https://blog.pospal.cn/kb/2479) locate the page
 under `商品 → 商品中心 → 商品调价单`. Select the operation store, affected stores,
 exact products, requested retail/member/wholesale prices and immediate/scheduled
@@ -34,10 +45,11 @@ notification or printed label, which is outside this web-only task.
 
 Historical Windows evidence mapped the head-office editor without a local price write.
 A separate Mac scheduled `Save` and later fresh state were observed, without `Batch`.
-Immediate `Save → Batch` was mapped, not independently executed. The complete wire
-serialization was not captured in that local mapping, so operation names alone do
-not justify guessing a request. Preserve this boundary, establish any missing contract
-with tier-2 observation, and do not replay the old test or invent numeric state labels.
+Immediate `Save → Batch` was only mapped in that earlier evidence; its exact
+serialization and bounded execution were verified on 2026-11-29 as documented in
+the linked reference. Scheduled time semantics, cost changes, automatic all-grade
+discounts and label synchronization remain outside that verified branch. Establish
+missing contracts with observation; do not replay old tests or generalize state labels.
 
 ## Discounts, special prices and stepped offers
 

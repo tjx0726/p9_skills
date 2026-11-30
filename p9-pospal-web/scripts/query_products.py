@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Read-only PosPal product queries; Python 3.10+, standard library only."""
+
+import argparse
+from datetime import datetime, timezone
+import http.cookiejar
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+class QueryError(Exception):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+def exact_id(value):
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value):
+        return value
+    if type(value) is int and value >= 0:
+        return str(value)
+    raise QueryError("PRODUCT_INPUT")
+
+
+def canonical(key):
+    name = re.sub(r"\s+", "", key).lower()
+    if name in ("pospal_url", "pospal_store", "pospal_login_mode"):
+        return name.upper()
+    aliases = {"账号": "account", "门店账号": "account", "密码": "password", "门店密码": "password",
+               "总店账号": "master_account", "主账号": "master_account", "总店密码": "master_password",
+               "主账号密码": "master_password", "工号": "staff_id", "员工工号": "staff_id",
+               "工号密码": "staff_password", "员工密码": "staff_password"}
+    if name in aliases:
+        return aliases[name]
+    match = re.fullmatch(r"pospal_([a-z][a-z0-9_-]*)_(username|password)", name)
+    if match:
+        block, kind = match.groups()
+        if block == "master":
+            return "master_" + ("account" if kind == "username" else "password")
+        if re.fullmatch(r"account[0-9]+", block):
+            return block + ("_password" if kind == "password" else "")
+        return block + (".account" if kind == "username" else ".password")
+    match = re.fullmatch(r"(?:门店|子账号)([0-9]+)(账号|密码)?", name)
+    if match:
+        return "account" + match[1] + ("_password" if match[2] == "密码" else "")
+    if re.fullmatch(r"account[0-9]+密码", name):
+        return name.replace("密码", "_password")
+    return name if re.fullmatch(r"master_(?:account|password)|account[0-9]+(?:_password)?|account|password|staff_id|staff_password", name) else None
+
+
+def parse_credentials(text):
+    entries, section = {}, ""
+    for line in text.lstrip("\ufeff").splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if re.fullmatch(r"\[[^\]]+\]", line):
+            section = line[1:-1].strip()
+            continue
+        parts = re.split(r"[=:：]", line, maxsplit=1)
+        if len(parts) != 2:
+            continue
+        label, value = (part.strip() for part in parts)
+        key = canonical(label)
+        if key is None:
+            if not value:
+                section = label
+            continue
+        if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
+            value = value[1:-1]
+        if section and key in ("account", "password", "staff_id", "staff_password"):
+            key = section + "." + key
+        entries.setdefault(key, []).append(value)
+    return entries
+
+
+def resolve_credentials(block=None, project_dir=".", credential_file=None, runtime=None, bindings=None,
+                        local_texts=None, denied=False, mode=None):
+    if denied:
+        raise QueryError("ACCESS_OR_SESSION")
+    runtime = os.environ if runtime is None else runtime
+    bindings = {} if bindings is None else bindings
+    parsed = None
+
+    def present(value):
+        return isinstance(value, str) and value.strip() and not re.fullmatch(r"<[^>]+>|\{\{.*\}\}|REPLACE_.*|YOUR_.*", value.strip())
+
+    def local(key):
+        nonlocal parsed
+        if parsed is None:
+            texts = local_texts
+            if texts is None:
+                selected = credential_file or runtime.get("POSPAL_CREDENTIALS_FILE")
+                paths = [Path(project_dir) / selected] if selected else [Path(project_dir) / ".env", Path(project_dir) / "env.txt"]
+                texts = []
+                for file in paths:
+                    try:
+                        texts.append(file.read_text(encoding="utf-8-sig"))
+                    except FileNotFoundError:
+                        pass
+                    except OSError:
+                        raise QueryError("ACCESS_SOURCE") from None
+            parsed = [parse_credentials(text) for text in texts]
+        values = []
+        for entries in parsed:
+            candidates = entries.get(key, [])
+            if len(candidates) > 1:
+                raise QueryError("CREDENTIAL_CONFLICT")
+            values.extend(value for value in candidates if present(value))
+        if len(set(values)) > 1:
+            raise QueryError("CREDENTIAL_CONFLICT")
+        return values[0] if values else None
+
+    def get(key):
+        names = [key]
+        match = re.fullmatch(r"(master)_(account|password)", key) or re.fullmatch(r"([a-z][a-z0-9_-]*)\.(account|password)", key)
+        numbered = re.fullmatch(r"(account[0-9]+)(_password)?", key)
+        if match:
+            names.append("pospal_" + match[1] + ("_username" if match[2] == "account" else "_password"))
+        elif numbered:
+            names.append("pospal_" + numbered[1] + ("_password" if numbered[2] else "_username"))
+        for source, entries in (("runtime", runtime), ("binding", bindings)):
+            try:
+                values = [entries.get(name) for name in names if present(entries.get(name))]
+            except Exception:
+                raise QueryError("ACCESS_SOURCE") from None
+            if len(set(values)) > 1:
+                raise QueryError("CREDENTIAL_CONFLICT")
+            if values:
+                return values[0], source
+        return local(key), "local"
+
+    block = block or get("POSPAL_STORE")[0]
+    if not block and get("account")[0]:
+        block = "default"
+    if not block:
+        raise QueryError("QUERY_SETUP_REQUIRED")
+    if block == "default":
+        local("account")
+        keys = {canonical(key) or key for key in (*runtime, *bindings)} | {key for entries in parsed for key in entries}
+        if any(re.fullmatch(r"master_account|account[0-9]+|.+\.account", key) and get(key)[0] for key in keys):
+            raise QueryError("CREDENTIAL_CONFLICT")
+    key = "account" if block == "default" else "master_account" if block == "master" else block if re.fullmatch(r"account[0-9]+", block) else block + ".account"
+    password_key = "password" if block == "default" else "master_password" if block == "master" else block + "_password" if re.fullmatch(r"account[0-9]+", block) else block + ".password"
+    account, account_source = get(key)
+    if not account:
+        raise QueryError("QUERY_SETUP_REQUIRED")
+    mode = mode or get("POSPAL_LOGIN_MODE")[0]
+    password, password_source = get(password_key)
+    if not mode:
+        scoped = block not in ("default", "master") and not re.fullmatch(r"account[0-9]+", block)
+        staff_id = (get(block + ".staff_id")[0] if scoped else None) or get("staff_id")[0]
+        staff_password = (get(block + ".staff_password")[0] if scoped else None) or get("staff_password")[0]
+        if password and not (staff_id and staff_password):
+            mode = "owner"
+        elif not password and staff_id and staff_password:
+            mode = "staff"
+        else:
+            raise QueryError("QUERY_SETUP_REQUIRED")
+    if mode != "owner":
+        raise QueryError("EMPLOYEE_REQUIRES_EXISTING_WEB_SESSION")
+    if not password:
+        raise QueryError("QUERY_SETUP_REQUIRED")
+    if password_source == "local" and account_source != "local" and local(key) not in (None, account):
+        raise QueryError("CREDENTIAL_CONFLICT")
+    return {"mode": "owner", "account": account, "password": password}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class Session:
+    GET = {"/account/signin", "/Home", "/Dashboard", "/Dashboard/Retail", "/Setting/Info"}
+    POST = {"/account/SignIn", "/Product/FindProduct", "/Product/LoadProductSummary", "/Product/LoadProductsByPage"}
+
+    def __init__(self, origin, expected_user_id, opener=None):
+        parsed = urllib.parse.urlsplit(origin)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+            raise QueryError("ORIGIN")
+        self.origin = "https://" + parsed.netloc
+        self.user_id = exact_id(expected_user_id)
+        if isinstance(opener, urllib.request.OpenerDirector) and not any(isinstance(handler, NoRedirect) for handler in opener.handlers):
+            raise QueryError("REQUEST_CONTEXT_REQUIRED")
+        self.jar = None if opener is not None else http.cookiejar.CookieJar()
+        self.opener = opener if opener is not None else urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(self.jar))
+
+    def close(self):
+        if self.jar is not None:
+            self.jar.clear()
+
+    def request(self, relative, form=None, landing_hops=0):
+        url = urllib.parse.urljoin(self.origin, relative)
+        parsed = urllib.parse.urlsplit(url)
+        method = "POST" if form is not None else "GET"
+        if ("https://" + parsed.netloc != self.origin or parsed.scheme != "https" or parsed.username
+                or parsed.password or parsed.fragment or parsed.path not in (self.POST if form is not None else self.GET)):
+            raise QueryError("READ_ONLY_ROUTE")
+        headers = {"Accept": "application/json,text/html;q=0.9", "Referer": self.origin + "/Product/Manage"}
+        data = None
+        if form is not None:
+            pairs = form.items() if isinstance(form, dict) else form
+            encoded = []
+            for key, value in pairs:
+                for item in value if isinstance(value, list) else [value]:
+                    if not isinstance(item, (str, int, float, bool)):
+                        raise QueryError("FORM_VALUE")
+                    encoded.append((key, str(item).lower() if isinstance(item, bool) else item))
+            data = urllib.parse.urlencode(encoded).encode()
+            headers.update({"Origin": self.origin, "X-Requested-With": "XMLHttpRequest",
+                            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"})
+        try:
+            try:
+                response = self.opener.open(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=25)
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                if urllib.parse.urlsplit(response.geturl()).netloc != parsed.netloc or not response.geturl().startswith(self.origin + "/"):
+                    raise QueryError("ORIGIN")
+                status = response.status
+                if status in (301, 302, 303, 307, 308) and method == "GET" and landing_hops:
+                    location = response.headers.get("Location")
+                    destination = urllib.parse.urljoin(url, location or "")
+                    target = urllib.parse.urlsplit(destination)
+                    if (not location or "https://" + target.netloc != self.origin or target.scheme != "https"
+                            or target.username or target.password or target.fragment
+                            or target.path not in ("/Home", "/Dashboard", "/Dashboard/Retail")):
+                        raise QueryError("LOGIN_DESTINATION")
+                    return self.request(destination, landing_hops=landing_hops - 1)
+                if status in (401, 403) or 300 <= status < 400:
+                    raise QueryError("ACCESS_OR_SESSION")
+                if not 200 <= status < 300:
+                    raise QueryError("HTTP_OUTCOME")
+                body = response.read(8 * 1024 * 1024 + 1)
+                if len(body) > 8 * 1024 * 1024:
+                    raise QueryError("RESPONSE_TOO_LARGE")
+                text = body.decode("utf-8-sig").strip()
+        except QueryError:
+            raise
+        except Exception:
+            raise QueryError("TRANSPORT_OR_RESPONSE") from None
+        if text.startswith("<"):
+            return text
+        try:
+            value = json.loads(text)
+        except (ValueError, TypeError):
+            raise QueryError("RESPONSE_CONTRACT") from None
+        if not isinstance(value, (dict, list)):
+            raise QueryError("RESPONSE_CONTRACT")
+        if isinstance(value, dict) and (value.get("successed") is False or value.get("success") is False):
+            raise QueryError("BUSINESS_REJECTED")
+        return value
+
+    def login(self, credentials):
+        if credentials.get("mode") != "owner":
+            raise QueryError("EMPLOYEE_REQUIRES_EXISTING_WEB_SESSION")
+        self.request("/account/signin")
+        answer = self.request("/account/SignIn?noLog=", {"userName": credentials["account"],
+            "password": credentials["password"], "returnUrl": "", "screenSize": "1920*1080"})
+        if not isinstance(answer, dict) or answer.get("successed") is not True or not isinstance(answer.get("msg"), str):
+            raise QueryError("LOGIN_NOT_COMPLETED")
+        next_url = urllib.parse.urlsplit(urllib.parse.urljoin(self.origin, answer["msg"]))
+        if (next_url.scheme != "https" or "https://" + next_url.netloc != self.origin or next_url.username
+                or next_url.password or next_url.fragment or "/signin" in next_url.path.lower()):
+            raise QueryError("LOGIN_DESTINATION")
+        self.request(urllib.parse.urlunsplit(next_url), landing_hops=3)
+
+    def confirm_store(self):
+        html = self.request("/Setting/Info")
+        if isinstance(html, dict):
+            parts = [html[key] for key in ("contentView", "view", "mainTableView", "historySummaryView", "summaryView") if isinstance(html.get(key), str)]
+            html = parts[0] if len(parts) == 1 else ""
+        matches = re.findall(r'''\bvar\s+userId\s*=\s*['"]([0-9]+)['"]''', html if isinstance(html, str) else "")
+        if matches != [self.user_id]:
+            raise QueryError("STORE_MISMATCH")
+
+    def read_product(self, product_id):
+        self.confirm_store()
+        result = self.request("/Product/FindProduct", {"productId": product_id})
+        product = result.get("product") if isinstance(result, dict) and result.get("successed") is True else None
+        if not isinstance(product, dict):
+            raise QueryError("PRODUCT_CONTRACT")
+        if exact_id(product.get("userId")) != self.user_id:
+            raise QueryError("PRODUCT_STORE_MISMATCH")
+        if exact_id(product.get("id")) != product_id:
+            raise QueryError("PRODUCT_ID_MISMATCH")
+        return product
+
+    def search(self, keyword, enable, page_size, max_pages):
+        self.confirm_store()
+        form = {"userId": self.user_id, "groupBySpu": False, "categorysJson": "[]", "enable": enable,
+                "supplierUid": "", "productTagUidsJson": "[]", "keyword": keyword.strip()}
+
+        def summary():
+            result = self.request("/Product/LoadProductSummary", form)
+            count = result.get("totalRecord") if isinstance(result, dict) else None
+            if not isinstance(result, dict) or result.get("successed") is not True or type(count) is not int or not 0 <= count <= 9007199254740991:
+                raise QueryError("PRODUCT_SUMMARY_CONTRACT")
+            return count
+
+        total = summary()
+        pages = min(max_pages, (total + page_size - 1) // page_size)
+        records, seen = [], set()
+        for page in range(1, pages + 1):
+            result = self.request("/Product/LoadProductsByPage", {**form, "pageIndex": page, "pageSize": page_size, "orderColumn": "", "asc": False})
+            if not isinstance(result, dict) or result.get("successed") is not True or not isinstance(result.get("contentView"), str):
+                raise QueryError("PRODUCT_PAGE_CONTRACT")
+            rows = []
+            for tag in re.findall(r'''<tr\b(?:[^"'<>]|"[^"]*"|'[^']*')*>''', result["contentView"], re.I):
+                product_id = re.search(r'''\sdata\s*=\s*["']([0-9]+)["']''', tag, re.I)
+                if not product_id:
+                    continue
+                uid = re.search(r'''\sdata-uid\s*=\s*["']([0-9]+)["']''', tag, re.I)
+                if not uid or product_id[1] in seen:
+                    raise QueryError("PRODUCT_SEARCH_CHANGED")
+                seen.add(product_id[1])
+                rows.append({"id": product_id[1], "uid": uid[1]})
+            if len(rows) != min(page_size, total - (page - 1) * page_size):
+                raise QueryError("PRODUCT_PAGE_COUNT")
+            records.extend(rows)
+        self.confirm_store()
+        if total and summary() != total:
+            raise QueryError("PRODUCT_SEARCH_CHANGED")
+        return {"records": records, "totalRecord": total, "pages": pages, "complete": len(records) == total}
+
+
+def query_products(origin, expected_user_id, product_ids=(), keyword=None, barcode=None, enable="1", page_size=50,
+                   max_pages=20, credentials=None, opener=None):
+    if (not isinstance(product_ids, (list, tuple)) or sum((bool(product_ids), keyword is not None, barcode is not None)) != 1
+            or any(value is not None and (not isinstance(value, str) or not value.strip()) for value in (keyword, barcode))):
+        raise QueryError("PRODUCT_INPUT")
+    ids = list(dict.fromkeys(exact_id(value) for value in product_ids))
+    if enable not in ("0", "1") or type(page_size) is not int or page_size not in (10, 20, 50, 100) or type(max_pages) is not int or not 1 <= max_pages <= 100:
+        raise QueryError("PRODUCT_SEARCH_INPUT")
+    if credentials is None and opener is None:
+        raise QueryError("QUERY_SETUP_REQUIRED")
+    session = Session(origin, expected_user_id, opener)
+    try:
+        if credentials is not None:
+            session.login(credentials)
+        session.confirm_store()
+        search = {"records": [{"id": value} for value in ids], "complete": True} if ids else session.search(keyword if keyword is not None else barcode, enable, page_size, max_pages)
+        products = []
+        for record in search["records"]:
+            product = session.read_product(record["id"])
+            if record.get("uid") and exact_id(product.get("uid")) != record["uid"]:
+                raise QueryError("PRODUCT_UID_MISMATCH")
+            aliases = product.get("productExtBarcodes")
+            if aliases is not None and (not isinstance(aliases, list) or any(not isinstance(item, dict) or not isinstance(item.get("extBarcode"), str) for item in aliases)):
+                raise QueryError("PRODUCT_BARCODE_CONTRACT")
+            if barcode is not None:
+                if product.get("barcode") != barcode.strip() and not any(item.get("extBarcode") == barcode.strip() for item in (aliases or [])):
+                    continue
+            row = {key: product.get(key) for key in ("id", "uid", "userId", "name", "barcode", "sellPrice", "enable")}
+            for key in ("id", "uid", "userId"):
+                if row[key] is not None:
+                    row[key] = exact_id(row[key])
+            row["productExtBarcodes"] = [{"extBarcode": item.get("extBarcode")} for item in aliases] if isinstance(aliases, list) else None
+            products.append(row)
+        result = {"verified": True, "complete": search["complete"],
+                  "queriedAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"), "products": products}
+        if not ids:
+            result["search"] = {"keyword": keyword if keyword is not None else barcode, "enable": enable,
+                                "totalRecord": search["totalRecord"], "pages": search["pages"]}
+        return result
+    finally:
+        session.close()
+
+
+class PrivateArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise QueryError("ARGUMENTS")
+
+
+def main(argv=None):
+    parser = PrivateArgumentParser(description=__doc__)
+    for name in ("origin", "store", "expected-user-id", "project-dir", "credential-file", "keyword", "barcode"):
+        parser.add_argument("--" + name)
+    parser.add_argument("--product-id", action="append", default=[])
+    parser.add_argument("--enable", default="1")
+    parser.add_argument("--page-size", type=int, default=50)
+    parser.add_argument("--max-pages", type=int, default=20)
+    args = parser.parse_args(argv)
+    origin = args.origin or os.environ.get("POSPAL_URL")
+    block = args.store or os.environ.get("POSPAL_STORE")
+    if not origin or not block or not args.expected_user_id:
+        raise QueryError("QUERY_SETUP_REQUIRED")
+    credentials = resolve_credentials(block, args.project_dir or os.getcwd(), args.credential_file)
+    result = query_products(origin, args.expected_user_id, args.product_id, args.keyword, args.barcode,
+                            args.enable, args.page_size, args.max_pages, credentials=credentials)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["complete"] else 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:
+        print(json.dumps({"error": error.code if isinstance(error, QueryError) else "QUERY_FAILED",
+                          "hint": "Check the skill setup and query reference; do not retry rejected credentials."}), file=sys.stderr)
+        sys.exit(1)

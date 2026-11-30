@@ -72,8 +72,9 @@ requested fields. Parse the returned markup/data in memory; a page visit is a fa
 and no save is needed to inspect details.
 
 For a **visible chain-store list**, reuse the established selector data request
-`/Account/LoadSubStoresWithGradeDDLJson`, with
-`withParent` when the selector included the parent store. Use the known request
+`POST /Account/LoadSubStoresWithGradeDDLJson`, with URL-encoded
+`withParent=true` when the selector included the parent store. Do not substitute
+an unauthenticated/HTML GET response for its JSON. Use the known request
 contract and returned scope; inspect the selector only if that contract is unknown
 or changed. Preserve exact IDs in memory. Verify which entries can
 actually be opened. A dropdown is evidence of visible choices, not a complete
@@ -98,6 +99,7 @@ usable and there is no established identity. These are supported names, not valu
 | `master_account`, `master_password` | Head-office block, only when that is the requested identity |
 | `account1`, `account1_password`, `account2`, `account2_password`, `accountN`, `accountN_password` | Existing per-store blocks; `N` denotes the actual selected block number, not a literal variable name |
 | `staff_id`, `staff_password` | Employee credentials for the explicitly selected store; required only for employee mode |
+| `pospal_<block>_username`, `pospal_<block>_password` | Existing named owner blocks, such as `pospal_shop_username`; select `block: 'shop'`. `pospal_master_*` maps to `master`, and `pospal_accountN_*` maps to that numbered block. Supported in runtime, secure bindings and local files. |
 
 The environment and authorized secret manager/vault may expose these same names.
 Resolve each declared entry in this order:
@@ -126,6 +128,9 @@ Preserve section boundaries and exact strings, including leading zeros, punctuat
 and Unicode. Never execute/source the file. Do not split a password on every `=` or
 infer labels from their secret values. Duplicate keys or ambiguous sections require
 only a store/section clarification; never show the conflicting values in chat.
+Named `pospal_<block>_*` aliases share the same selected block as section/numbered
+keys. Conflicting aliases within one runtime/binding source fail; aliases do not
+change runtime → binding → local precedence. Existing formats need no migration.
 
 ## Missing setup
 

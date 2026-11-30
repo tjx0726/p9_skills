@@ -1,0 +1,311 @@
+{
+  "products": [
+    {
+      "id": "321",
+      "uid": "9223372036854775000",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0000",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 0
+    },
+    {
+      "id": "322",
+      "uid": "9223372036854775001",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0001",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17
+    },
+    {
+      "id": "323",
+      "uid": "9223372036854775002",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0002",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 2
+    },
+    {
+      "id": "324",
+      "uid": "9223372036854775003",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0003",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 3
+    },
+    {
+      "id": "325",
+      "uid": "9223372036854775004",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0004",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 4
+    },
+    {
+      "id": "326",
+      "uid": "9223372036854775005",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0005",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 5
+    },
+    {
+      "id": "327",
+      "uid": "9223372036854775006",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0006",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 6
+    },
+    {
+      "id": "328",
+      "uid": "9223372036854775007",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0007",
+      "productExtBarcodes": [
+        {
+          "extBarcode": "000-ALIAS",
+          "createdDatetime": "synthetic-only"
+        }
+      ],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 7
+    },
+    {
+      "id": "329",
+      "uid": "9223372036854775008",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0008",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 8
+    },
+    {
+      "id": "330",
+      "uid": "9223372036854775009",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "0009",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 9
+    },
+    {
+      "id": "331",
+      "uid": "9223372036854775010",
+      "userId": 100,
+      "name": "测试 Box",
+      "barcode": "00010",
+      "productExtBarcodes": [],
+      "enable": 1,
+      "RetailPrice": 99,
+      "buyPrice": 17,
+      "sellPrice": 10
+    }
+  ],
+  "cases": [
+    {
+      "name": "name_pages",
+      "input": {
+        "keyword": "测试 Box",
+        "pageSize": 10
+      },
+      "expectedIds": [
+        "321",
+        "322",
+        "323",
+        "324",
+        "325",
+        "326",
+        "327",
+        "328",
+        "329",
+        "330",
+        "331"
+      ],
+      "complete": true
+    },
+    {
+      "name": "exact_alias",
+      "input": {
+        "barcode": "000-ALIAS",
+        "pageSize": 10
+      },
+      "expectedIds": [
+        "328"
+      ],
+      "complete": true
+    },
+    {
+      "name": "exact_main_leading_zero",
+      "input": {
+        "barcode": "0000",
+        "pageSize": 10
+      },
+      "expectedIds": [
+        "321"
+      ],
+      "complete": true
+    },
+    {
+      "name": "known_ids_zero_missing_price",
+      "input": {
+        "productIds": [
+          "321",
+          "321",
+          "322"
+        ]
+      },
+      "expectedIds": [
+        "321",
+        "322"
+      ],
+      "complete": true
+    },
+    {
+      "name": "page_cap",
+      "input": {
+        "keyword": "测试 Box",
+        "pageSize": 10,
+        "maxPages": 1
+      },
+      "expectedIds": [
+        "321",
+        "322",
+        "323",
+        "324",
+        "325",
+        "326",
+        "327",
+        "328",
+        "329",
+        "330"
+      ],
+      "complete": false
+    },
+    {
+      "name": "empty_search",
+      "input": {
+        "keyword": "missing"
+      },
+      "options": {
+        "products": []
+      },
+      "expectedIds": [],
+      "complete": true
+    },
+    {
+      "name": "wrong_store",
+      "input": {
+        "productIds": [
+          "321"
+        ]
+      },
+      "options": {
+        "wrongStore": true
+      },
+      "error": "STORE_MISMATCH"
+    },
+    {
+      "name": "uid_changed",
+      "input": {
+        "keyword": "测试 Box"
+      },
+      "options": {
+        "productFields": {
+          "uid": "111"
+        }
+      },
+      "error": "PRODUCT_UID_MISMATCH"
+    },
+    {
+      "name": "repeat_page",
+      "input": {
+        "keyword": "测试 Box",
+        "pageSize": 10
+      },
+      "options": {
+        "repeatPage": true
+      },
+      "error": "PRODUCT_SEARCH_CHANGED"
+    },
+    {
+      "name": "missing_row_uid",
+      "input": {
+        "keyword": "测试 Box"
+      },
+      "options": {
+        "missingRowUid": true
+      },
+      "error": "PRODUCT_SEARCH_CHANGED"
+    },
+    {
+      "name": "changed_summary",
+      "input": {
+        "keyword": "测试 Box"
+      },
+      "options": {
+        "summaryChange": true
+      },
+      "error": "PRODUCT_SEARCH_CHANGED"
+    },
+    {
+      "name": "rejected_login",
+      "input": {
+        "productIds": [
+          "321"
+        ]
+      },
+      "options": {
+        "loginRejected": true
+      },
+      "error": "BUSINESS_REJECTED"
+    },
+    {
+      "name": "foreign_login_route",
+      "input": {
+        "productIds": [
+          "321"
+        ]
+      },
+      "options": {
+        "foreignRoute": true
+      },
+      "error": "LOGIN_DESTINATION"
+    }
+  ]
+}

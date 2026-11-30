@@ -1,0 +1,436 @@
+{
+  "scope": {
+    "operationUserId": "100",
+    "storeIds": [
+      "101",
+      "102"
+    ],
+    "normalCategory": {
+      "name": "Normal",
+      "uid": "800000000000000001",
+      "discount": "100",
+      "ownerUserId": "100"
+    },
+    "includeDisabled": true
+  },
+  "operationKey": "synthetic-normal-task",
+  "executionTime": "2001-01-01 12:00:00",
+  "before": [
+    {
+      "id": "11",
+      "uid": "9223372036854775701",
+      "userId": 101,
+      "name": "Synthetic 商品 11 & \"Box\"",
+      "barcode": "000-商品-11",
+      "sellPrice": 17.5,
+      "customerPrice": 16,
+      "buyPrice": 5.5,
+      "stock": 0.25,
+      "enable": 1,
+      "isCustomerDiscount": 0,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "111",
+          "uid": "700000000000000111",
+          "userId": 101,
+          "productUid": "9223372036854775701",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 16,
+          "salable": 1
+        },
+        {
+          "id": "112",
+          "uid": "700000000000000112",
+          "userId": 101,
+          "productUid": "9223372036854775701",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        },
+        {
+          "id": "113",
+          "uid": "700000000000000113",
+          "userId": 101,
+          "productUid": "9223372036854775701",
+          "customerUserId": 100,
+          "categoryUid": "0",
+          "categoryTxtUid": "0",
+          "customerUid": "900000000000000001",
+          "customerTxtUid": "900000000000000001",
+          "price": 3,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 17.5
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "uid": "9223372036854775702",
+      "userId": 101,
+      "name": "Synthetic 商品 12 & \"Box\"",
+      "barcode": "000-商品-12",
+      "sellPrice": 0,
+      "customerPrice": 8,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 1,
+      "isCustomerDiscount": 1,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "121",
+          "uid": "700000000000000121",
+          "userId": 101,
+          "productUid": "9223372036854775702",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 8,
+          "salable": 0
+        },
+        {
+          "id": "122",
+          "uid": "700000000000000122",
+          "userId": 101,
+          "productUid": "9223372036854775702",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 0
+        }
+      ],
+      "sellPrice2": 0
+    },
+    {
+      "id": "13",
+      "uid": "9223372036854775703",
+      "userId": 101,
+      "name": "Synthetic 商品 13 & \"Box\"",
+      "barcode": "000-商品-13",
+      "sellPrice": 5,
+      "customerPrice": 4,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 1,
+      "isCustomerDiscount": 1,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "132",
+          "uid": "700000000000000132",
+          "userId": 101,
+          "productUid": "9223372036854775703",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 5
+        }
+      ],
+      "sellPrice2": 5
+    },
+    {
+      "id": "14",
+      "uid": "9223372036854775704",
+      "userId": 101,
+      "name": "Synthetic 商品 14 & \"Box\"",
+      "barcode": "000-商品-14",
+      "sellPrice": 9,
+      "customerPrice": 10,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 0,
+      "isCustomerDiscount": 1,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "141",
+          "uid": "700000000000000141",
+          "userId": 101,
+          "productUid": "9223372036854775704",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 10,
+          "salable": 1
+        },
+        {
+          "id": "142",
+          "uid": "700000000000000142",
+          "userId": 101,
+          "productUid": "9223372036854775704",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 9
+        }
+      ],
+      "sellPrice2": 9
+    },
+    {
+      "id": "21",
+      "uid": "9223372036854775705",
+      "userId": 102,
+      "name": "Synthetic 商品 21 & \"Box\"",
+      "barcode": "000-商品-21",
+      "sellPrice": 25.99,
+      "customerPrice": 20,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 1,
+      "isCustomerDiscount": 0,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "212",
+          "uid": "700000000000000212",
+          "userId": 102,
+          "productUid": "9223372036854775705",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 25.99
+        }
+      ],
+      "sellPrice2": 25.99
+    },
+    {
+      "id": "22",
+      "uid": "9223372036854775706",
+      "userId": 102,
+      "name": "Synthetic 商品 22 & \"Box\"",
+      "barcode": "000-商品-22",
+      "sellPrice": 3,
+      "customerPrice": 3,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 1,
+      "isCustomerDiscount": 0,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "221",
+          "uid": "700000000000000221",
+          "userId": 102,
+          "productUid": "9223372036854775706",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000001",
+          "categoryTxtUid": "800000000000000001",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 3,
+          "salable": 1
+        },
+        {
+          "id": "222",
+          "uid": "700000000000000222",
+          "userId": 102,
+          "productUid": "9223372036854775706",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 3
+        }
+      ],
+      "sellPrice2": 3
+    },
+    {
+      "id": "23",
+      "uid": "9223372036854775707",
+      "userId": 102,
+      "name": "Synthetic 商品 23 & \"Box\"",
+      "barcode": "000-商品-23",
+      "sellPrice": 0,
+      "customerPrice": 0,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 0,
+      "isCustomerDiscount": 0,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "232",
+          "uid": "700000000000000232",
+          "userId": 102,
+          "productUid": "9223372036854775707",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 0
+        }
+      ],
+      "sellPrice2": 0
+    },
+    {
+      "id": "24",
+      "uid": "9223372036854775708",
+      "userId": 102,
+      "name": "Synthetic 商品 24 & \"Box\"",
+      "barcode": "000-商品-24",
+      "sellPrice": 7,
+      "customerPrice": 7,
+      "buyPrice": 5.5,
+      "stock": 2,
+      "enable": 1,
+      "isCustomerDiscount": 0,
+      "updatedDatetime": "before",
+      "privateMetadata": {
+        "preserved": true
+      },
+      "customerPrices": [
+        {
+          "id": "242",
+          "uid": "700000000000000242",
+          "userId": 102,
+          "productUid": "9223372036854775708",
+          "customerUserId": 100,
+          "categoryUid": "800000000000000002",
+          "categoryTxtUid": "800000000000000002",
+          "customerUid": "0",
+          "customerTxtUid": "0",
+          "price": 4,
+          "salable": 1
+        }
+      ],
+      "ProductTimingRuleList": [
+        {
+          "id": 0,
+          "uid": "0",
+          "userId": 0,
+          "productUid": "0",
+          "atLeastMinutes": 0,
+          "excessMinutes": 0,
+          "excessAmount": 7
+        }
+      ],
+      "sellPrice2": 7
+    }
+  ]
+}

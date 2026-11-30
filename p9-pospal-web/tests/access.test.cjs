@@ -30,6 +30,21 @@ test('store selection keeps head-office and per-store account/password pairs sep
   assert.equal(resolve({ localTexts: [`POSPAL_STORE=account2\nPOSPAL_LOGIN_MODE=owner\n${stores}`] }).account, 'FAKE-B');
 });
 
+test('named pospal username/password aliases retain scope, runtime precedence and delimiter values', () => {
+  const localTexts = ['pospal_shop-a_username=000123\npospal_shop-a_password="FAKE=a:b：c#d"\npospal_master_username=FAKE-HQ\npospal_master_password=FAKE-HQ-PASS'];
+  const options = { block: 'shop-a', mode: 'owner', localTexts };
+  assert.deepEqual(resolve(options), { mode: 'owner', account: '000123', password: 'FAKE=a:b：c#d' });
+  assert.equal(resolve({ ...options, runtime: { pospal_shop_a_password: 'UNUSED', 'pospal_shop-a_password': 'FAKE-RUNTIME' } }).password, 'FAKE-RUNTIME');
+  assert.equal(resolve({ ...options, bindings: { 'pospal_shop-a_password': 'FAKE-BOUND' } }).password, 'FAKE-BOUND');
+  assert.equal(resolve({ block: 'master', localTexts }).account, 'FAKE-HQ');
+  assert.throws(() => resolve({ ...options, runtime: { 'shop-a.password': 'FAKE-A', 'pospal_shop-a_password': 'FAKE-B' } }), /Conflicting aliases/);
+  assert.throws(() => resolve({ ...options, localTexts: [localTexts[0] + '\n[shop-a]\n密码=FAKE-DUPLICATE'] }), /Duplicate keys/);
+  assert.throws(() => resolve({ block: 'other', localTexts }));
+  assert.equal(resolve({ block: 'account2', localTexts: ['pospal_account2_username=FAKE-B\npospal_account2_password=FAKE-B-PASS'] }).account, 'FAKE-B');
+  assert.throws(() => resolve({ block: 'default', mode: 'owner', runtime: { pospal_other_username: 'FAKE-OTHER' },
+    localTexts: ['账号=FAKE-DEFAULT\n密码=FAKE-PASS'] }), /multi-store/);
+});
+
 test('runtime precedes secure bindings, which precede authorized local values', () => {
   const localTexts = [`${stores}\naccount1_password=conflicting-unused-value`];
   const access = resolve({ block: 'account1', mode: 'owner', localTexts,

@@ -62,6 +62,23 @@ test('a rejected/challenged login and a foreign next hop stop without a retry or
   }
 });
 
+test('only bounded same-origin login landing redirects are followed; business and sign-in redirects stop', async () => {
+  const options = { landingRedirect: '/Dashboard' }, service = f.service(options);
+  const session = await direct.openSession({ origin: f.ORIGIN, expectedUserId: '100', requestFactory: service.requestFactory, accessOptions });
+  assert(service.calls.some(call => call.path === '/Dashboard/Retail'));
+  options.productRedirect = '/Dashboard';
+  await assert.rejects(session.readProduct('321'), { code: 'ACCESS_OR_SESSION' });
+  assert.equal(service.calls.filter(call => call.path === '/Dashboard').length, 1);
+  await session.close();
+  for (const landingRedirect of ['https://wrong.example.test/Dashboard', '/account/signin', '/Product/Delete', '/Home']) {
+    const service = f.service({ landingRedirect });
+    await assert.rejects(direct.openSession({ origin: f.ORIGIN, expectedUserId: '100', requestFactory: service.requestFactory, accessOptions }));
+    assert.equal(service.calls.some(call => call.path === '/Setting/Info'), false);
+    assert.equal(service.calls.filter(call => call.path === '/account/SignIn').length, 1);
+    assert.equal(service.writes, 0);
+  }
+});
+
 test('wrong stores and unverified independent employee login stop before a business write', async () => {
   const service = f.service({ wrongStore: true });
   await assert.rejects(open(service), { code: 'STORE_MISMATCH' });

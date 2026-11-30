@@ -24,7 +24,10 @@ The historical owner protocol is executable without a browser:
 3. `POST /account/SignIn?noLog=` as URL-encoded form: `userName`, `password`, empty
    `returnUrl` and `screenSize` (ordinary screen metadata, not a signature).
 4. Require JSON `successed === true`. Resolve its `msg` next hop against the trusted
-   origin, accept only same-origin HTTPS and visit it with the same cookies. Stop on
+   origin, accept only same-origin HTTPS and visit it with the same cookies. The helper
+   follows at most three manually checked GET redirects to `/Home`, `/Dashboard` or
+   `/Dashboard/Retail` during this login landing step only. Business requests still
+   reject redirects. Stop on
    rejection, verification/WeChat requirements, a foreign destination or session expiry.
    Do not retry a password through another tool. Continue a genuine interactive
    challenge only through the normal tier-2 web flow, with tier 3 reserved as documented.
@@ -132,7 +135,14 @@ report the unknown outcome and pause dependent mutation.
 
 ## Scope of the helper and fallback
 
-The helper executes owner bootstrap, store confirmation, exact product read, member
+For a read-only product query, [query-products.cjs](../scripts/query-products.cjs)
+supplies an optional Node standard-library request factory, limited to login and
+the established product/store read routes. See [Product query](product-query.md)
+for CLI and existing-session use. It composes this helper and `access.cjs`; it is
+not a transport for business writes. `searchProducts` reads summary and full pages
+without merging specifications, then the query wrapper reads each exact detail.
+
+The helper executes owner bootstrap, store confirmation, product search/exact read, member
 read and a Games-only update. It does not invent a general writer, employee HTTP login,
 native API adapter, crawler, stock order or promotion contract. Other verified domain
 contracts below can use the same authorized request context and encoding functions.

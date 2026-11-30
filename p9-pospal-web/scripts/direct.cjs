@@ -144,7 +144,7 @@ class DirectSession {
   }
   async close() { if (this.#owned) await this.#context.dispose(); }
 
-  async #send(relative, { method = 'GET', form, json, referer = '/Report/Tickets' } = {}) {
+  async #send(relative, { method = 'GET', form, json, referer = '/Report/Tickets', landingHops = 0 } = {}) {
     let url;
     try {
       url = new URL(relative, this.#origin);
@@ -164,6 +164,14 @@ class DirectSession {
         maxRedirects: 0, maxRetries: 0, timeout: 25000, failOnStatusCode: false });
       if (new URL(response.url()).origin !== this.#origin) throw failure('ORIGIN');
       const status = response.status();
+      if ([301, 302, 303, 307, 308].includes(status) && method === 'GET' && landingHops > 0) {
+        const location = response.headers?.().location;
+        if (!location) throw failure('LOGIN_DESTINATION');
+        const next = new URL(location, url);
+        if (next.origin !== this.#origin || next.username || next.password || next.hash ||
+            !['/Home', '/Dashboard', '/Dashboard/Retail'].includes(next.pathname)) throw failure('LOGIN_DESTINATION');
+        return await this.#send(next.pathname + next.search, { referer, landingHops: landingHops - 1 });
+      }
       if (status === 401 || status === 403 || (status >= 300 && status < 400)) throw failure('ACCESS_OR_SESSION');
       if (status < 200 || status >= 300) throw failure('HTTP_OUTCOME');
       const body = await response.body();
@@ -188,7 +196,7 @@ class DirectSession {
       route = new URL(answer.json.msg, this.#origin);
       if (route.origin !== this.#origin || route.username || route.password || /\/signin/i.test(route.pathname)) throw failure('LOGIN_DESTINATION');
     } catch { throw failure('LOGIN_DESTINATION'); }
-    await this.#send(route.pathname + route.search);
+    await this.#send(route.pathname + route.search, { landingHops: 3 });
   }
 
   async confirmStore() {
@@ -205,6 +213,44 @@ class DirectSession {
     if (games.idString(result.json.product.userId) !== this.#userId) throw failure('PRODUCT_STORE_MISMATCH');
     if (games.idString(result.json.product.id) !== games.idString(productId)) throw failure('PRODUCT_ID_MISMATCH');
     return result.json.product;
+  }
+
+  async searchProducts({ keyword, enable = '1', pageSize = 50, maxPages = 20 }) {
+    if (typeof keyword !== 'string' || !keyword.trim() || !['0', '1'].includes(enable) ||
+        ![10, 20, 50, 100].includes(pageSize) || !Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100)
+      throw failure('PRODUCT_SEARCH_INPUT');
+    await this.confirmStore();
+    const form = { userId: this.#userId, groupBySpu: false, categorysJson: '[]', enable,
+      supplierUid: '', productTagUidsJson: '[]', keyword: keyword.trim() };
+    const summary = async () => {
+      const result = await this.#send('/Product/LoadProductSummary', { method: 'POST', form, referer: '/Product/Manage' });
+      if (result.json?.successed !== true || !Number.isSafeInteger(result.json.totalRecord) || result.json.totalRecord < 0)
+        throw failure('PRODUCT_SUMMARY_CONTRACT');
+      return result.json.totalRecord;
+    };
+    const totalRecord = await summary(), records = [], seen = new Set();
+    const pages = Math.min(maxPages, Math.ceil(totalRecord / pageSize));
+    for (let pageIndex = 1; pageIndex <= pages; pageIndex++) {
+      const result = await this.#send('/Product/LoadProductsByPage', { method: 'POST',
+        form: { ...form, pageIndex, pageSize, orderColumn: '', asc: false }, referer: '/Product/Manage' });
+      if (result.json?.successed !== true || typeof result.htmlFields.contentView !== 'string')
+        throw failure('PRODUCT_PAGE_CONTRACT');
+      const rows = [];
+      for (const match of result.htmlFields.contentView.matchAll(/<tr\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
+        const id = /\sdata\s*=\s*["'](\d+)["']/i.exec(match[0]);
+        if (!id) continue;
+        const uid = /\sdata-uid\s*=\s*["'](\d+)["']/i.exec(match[0]);
+        if (!uid || seen.has(id[1])) throw failure('PRODUCT_SEARCH_CHANGED');
+        seen.add(id[1]);
+        rows.push({ id: id[1], uid: uid[1] });
+      }
+      if (rows.length !== Math.min(pageSize, totalRecord - (pageIndex - 1) * pageSize))
+        throw failure('PRODUCT_PAGE_COUNT');
+      records.push(...rows);
+    }
+    await this.confirmStore();
+    if (totalRecord > 0 && await summary() !== totalRecord) throw failure('PRODUCT_SEARCH_CHANGED');
+    return { records, totalRecord, pages, complete: records.length === totalRecord, enable };
   }
 
   async #definitions() {
