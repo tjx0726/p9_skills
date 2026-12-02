@@ -1,0 +1,4 @@
+interface:
+  display_name: "P9 Event Page"
+  short_description: "Create editable Divi event pages, tickets and SEO"
+  default_prompt: "Use $p9-event-page to create or update a P9 event page from the supplied source, with editable Divi modules and any requested tickets and SEO."

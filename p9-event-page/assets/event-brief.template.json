@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "target": {
+    "site_url": null,
+    "action": null,
+    "existing_event_id": null,
+    "existing_ticket_ids": [],
+    "requested_state": null
+  },
+  "sources": [],
+  "event": {
+    "name": null,
+    "game": null,
+    "set_or_programme": null,
+    "date": null,
+    "timezone": "Europe/London",
+    "check_in_time": null,
+    "start_time": null,
+    "end_time": null,
+    "end_time_is_estimated": null,
+    "venue": {
+      "id": null,
+      "name": null,
+      "address": null,
+      "directions_url": null
+    },
+    "expected_players": null,
+    "capacity": null,
+    "format": null,
+    "rules_enforcement_level": null,
+    "swiss_rounds": null,
+    "round_minutes": null,
+    "best_of": null,
+    "top_cut": {
+      "enabled": null,
+      "size_or_attendance_rule": null,
+      "elimination_rounds": null
+    },
+    "judge": null,
+    "player_preparation": [],
+    "entry_prizes": [],
+    "prize_tiers": [],
+    "positive_record_prizes": null,
+    "deferred_prize_fulfilment": null
+  },
+  "tickets": [],
+  "media": {
+    "approved_images": [],
+    "team_will_upload_later": null
+  },
+  "seo": {
+    "title": null,
+    "description": null,
+    "slug": null,
+    "canonical": null
+  },
+  "source_writeback": {
+    "requested": false,
+    "spreadsheet_id": null,
+    "worksheet": null,
+    "public_link_cell": null,
+    "admin_edit_link_cell": null
+  },
+  "fact_evidence": [],
+  "assumptions": [],
+  "open_questions": [],
+  "verification": {}
+}
