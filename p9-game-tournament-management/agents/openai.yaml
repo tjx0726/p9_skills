@@ -1,0 +1,4 @@
+interface:
+  display_name: "P9 Game Tournament Management"
+  short_description: "Check organiser access and schedule MTG events"
+  default_prompt: "Use $p9-game-tournament-management to verify the store and complete the requested organiser-portal lookup or MTG event registration."

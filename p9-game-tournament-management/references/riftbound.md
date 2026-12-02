@@ -1,0 +1,7 @@
+# Riftbound · Riftbound Gaming Network
+
+Read `riftbound_gaming_network_url` for the exact organisation events URL. The approved account fields for normal interactive Riot Sign-On are `riftbound_gaming_network_username` and `riftbound_gaming_network_password`. Use the current RGN site at `rgn.playriftbound.com`. Its sign-in redirects to `authenticate.riotgames.com`. The tested sign-in required hCaptcha. Use the authorised interactive session, let the operator complete any human verification, then return to the configured organisation. The helper's unattended login mode reports that interactive sign-in is required.
+
+Verify the organisation heading, **Manage Organization**, **Add Event**, **Upcoming Events** and **Past Events** on the organisation's events page. P9's configured organisation displayed **P9 CARD GAME CANARY WHARF**. Select the date view before reporting records. The provider moved store events to PlayRiftbound.com in 2026. [Riot's platform announcement](https://playriftbound.com/en-us/news/announcements/introducing-the-new-playriftboundcom/)
+
+Riot's published API catalog lists Riftbound account and content services. The tournament API in the same catalog is for League of Legends. A documented API for reading or writing a store's RGN events was not identified in this review. Use the organiser UI for this workflow. [Riot API catalog](https://developer.riotgames.com/apis) · [Riftbound developer documentation](https://developer.riotgames.com/docs/riftbound)
