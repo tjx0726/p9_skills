@@ -59,7 +59,8 @@
     "spreadsheet_id": null,
     "worksheet": null,
     "public_link_cell": null,
-    "admin_edit_link_cell": null
+    "admin_edit_link_cell": null,
+    "destinations": []
   },
   "fact_evidence": [],
   "assumptions": [],

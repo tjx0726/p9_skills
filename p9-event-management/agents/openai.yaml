@@ -1,0 +1,4 @@
+interface:
+  display_name: "P9 Event Management"
+  short_description: "Reconcile P9 event schedules, tickets and sanction records"
+  default_prompt: "Use $p9-event-management to audit P9 events across the website, tickets, store calendars, MONTHLY EVENTS and official sanction systems."

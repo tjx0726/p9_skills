@@ -71,11 +71,28 @@ venue/address, URL, offer currency/price and availability. Prefer the event
 plugin's valid schema over adding a duplicate hand-written Event. Do not imply
 that SEO settings guarantee indexing or rankings.
 
-Use the current P9 ticket and safety policies. In the source workflow the pages
-were `/event-tournament-ticket-policy/` and
-`/event-safeguarding-and-safety-policy/`, with `/contact/` for questions. Re-read
-relevant policy wording before summarising financial terms. A previous event's
-refund terms or a competitor's policy are not authority for today's promise.
+## Required policy sections for publication
+
+Every published P9 event page includes these three visible sections in the event
+body. Verify them before publishing or saving an update to a published page.
+Apply them to invitation-only events too. Use conditional language for online-ticket refunds when relevant to the
+booking arrangement.
+
+1. **Reduced Prize Support**. State that when attendance is low, P9 Card Game
+   reserves the right to adjust prize support and will confirm any adjustments
+   with participating players before the tournament begins.
+2. **Ticket Refund and Cancellation Policy**. Reuse the current approved P9
+   wording from a comparable event page and check it against the current P9
+   ticket policy. Set the displayed refund deadline to the event's London
+   calendar date minus seven calendar days. For 3 January 2027, use
+   27 December 2026. Carry over approved transfer and fee wording when
+   applicable and replace any source event's deadline.
+3. **General Event Terms and Conditions**. Reuse P9's approved wording and
+   applicable links for Terms & Conditions, Event & Tournament Ticket Policy
+   and Event Safeguarding and Safety Policy. Verify the current P9 destinations
+   before publishing. The P9 policy pages used by this workflow are
+   `/terms-conditions/`, `/event-tournament-ticket-policy/` and
+   `/event-safeguarding-and-safety-policy/`.
 
 ## Acceptance procedure
 
@@ -91,7 +108,9 @@ a new change, failure or unresolved concern.
 2. **Player information.** Read the whole rendered description. Check core
    facts, rounds/Top Cut, entry prizes, thresholds and quantities. A Swiss-only
    tournament with Top 8 prizes must not acquire a playoff. Verify directions
-   and policy links lead to the intended destinations.
+   and policy links lead to the intended destinations. Confirm all three
+   required policy sections, the commitment to confirm prize adjustments with
+   players before play, and the event-specific refund deadline.
 3. **Desktop and phone.** Inspect actual screenshots at a typical desktop width
    and about 390 px phone width. Check legibility, no horizontal overflow,
    stacked cards/columns and a visible working booking action. Confirm there is
@@ -107,11 +126,11 @@ a new change, failure or unresolved concern.
 5. **SEO/schema.** Verify the rendered metadata and native Event/Offer. Record
    any limitation accurately. A healthy response status alone does not confirm
    correct content, sales or field validation.
-6. **Writeback and handoff.** When requested, use separate public-page and
-   WordPress admin-edit links in Head Start's **Event page** and **Edit event
-   page** cells. Read back the exact cells. A Divi edit link can also be provided
-   to the team as a convenience; do not replace a deliberately stored admin link
-   without reason. Report the actual saved/published state and unverified steps.
+6. **Writeback and handoff.** When authorised, record the appropriate public
+   or admin-edit link in the exact field, cell or section of each designated
+   destination. Keep public and admin links distinct and appropriate to the
+   audience. Preserve the surrounding content and access, and read back each
+   change. Report the saved or published state and any unverified steps.
 
 For updates that touch only prose or a prize value, confirm that value, native
 editability and relevant rendering; preserve and spot-check unrelated ticket and

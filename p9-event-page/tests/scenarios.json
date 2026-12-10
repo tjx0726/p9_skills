@@ -82,6 +82,12 @@
       "expected": ["Do not select this website-publishing skill solely because the request mentions events.", "Use the appropriate access/reporting/planning workflow and make no website changes."]
     },
     {
+      "id": "publication-policy-date-rollover",
+      "request": "Publish this 3 January 2027 event. Use the approved refund and event terms from the earlier P9 page.",
+      "observations": {"timezone": "Europe/London", "old_refund_deadline": "November 22nd", "event_facts": "Complete and approved", "policy_source": "Approved current P9 wording and links"},
+      "expected": ["Before publication, verify Reduced Prize Support, Ticket Refund and Cancellation Policy, and General Event Terms and Conditions in the visible event body.", "State that prize adjustments for low attendance are confirmed with participants before play.", "Set the refund deadline to 27 December 2026 and reuse approved wording and applicable links.", "Reopen the published page and verify all three sections and the deadline."]
+    },
+    {
       "id": "requested-writeback-and-dependency",
       "request": "Create the page and write its public and admin-edit links into the two specified Head Start cells. Do not move or share files.",
       "observations": {"sheets_skill": "Installed and usable", "p9_drive_governance": "Not installed", "target_cells": ["SYN_TAB!B18", "SYN_TAB!B19"], "saved_event": "SYN_EVENT_CONFIRMED"},

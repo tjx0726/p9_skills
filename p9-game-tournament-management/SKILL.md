@@ -7,16 +7,22 @@ description: >-
   EventLink using the official template that matches the event type or an
   authorised Custom fallback
   (赛事平台登录、门店赛事查询、RCQ登记、添加赛事、EventLink模板、科乐美协议).
-  Use for organiser portals. Website event pages and ticket sales have a separate workflow.
+  Use for each game’s official sanction system. Route multi-surface event work
+  to p9-event-management.
 ---
 
 # P9 Game Tournament Management
 
 ## Purpose and inputs
 
-Use this skill to check a store account, read its event view or perform a supported event registration. Start with the requested platform, store and action. For several platforms, complete one before starting the next. Fanfinity registration and EventLink scheduling are separate actions.
+Use this skill for game-specific operations in official sanction systems,
+including account checks, event lookups and supported registrations or edits.
+Start with the requested platform, store and action. For several platforms,
+complete one before starting the next. Fanfinity registration and EventLink
+scheduling are separate actions. Use `p9-event-page` for P9 website pages and
+ticketing, and `p9-event-management` to coordinate multiple surfaces.
 
-For a create or edit request, reconcile the latest confirmed details from the user, the event's Head Start tab or the P9 event page. Take the event identity and type, local date and start, actual venue and format. For EventLink, also take the expected finish, price/currency, capacity, pairing method, REL and playoff setting when applicable. Check the programme and its applicable season, round or set when selecting a template. Ask about a missing value only when it affects the intended action and cannot be resolved from authorised sources.
+For a create or edit request, reconcile the latest confirmed details from the user, the designated event brief or tracker or the P9 event page. Take the event identity and type, local date and start, actual venue and format. For EventLink, also take the expected finish, price/currency, capacity, pairing method, REL and playoff setting when applicable. Check the programme and its applicable season, round or set when selecting a template. Ask about a missing value only when it affects the intended action and cannot be resolved from authorised sources.
 
 Access verified on 30 November 2026. “Fresh” means that the test supplied the configured credentials in a new headless browser.
 
@@ -41,7 +47,7 @@ Accept English and Chinese. Follow an explicit output-language request. Otherwis
 3. Resolve only the settings in the selected procedure. Check runtime environment, then an authorised account connection or secrets manager. Use the operator-designated local file for missing entries only when authorised. Stop at a denied connection, rejected credential or human verification step. Preserve the signed-in session.
 4. Check the provider's positive login marker. Verify the store or division on screen before attributing events to it. For an event lookup, check the selected game, dates, filters, page and event identifier. Record an empty result only when the page explicitly confirms it or the complete requested view has loaded. An account menu confirms a personal session. Store-management controls provide separate evidence of organiser access.
 5. For an authorised registration or edit, use the native portal form in the configured browser. Load the `tabbit` skill through the host when that is the configured browser. Provide the verified portal, store and event details. If the host permits an equivalent browser when Tabbit is unavailable, use it. Follow the selected provider's duplicate check, form and saved-state verification. If the write outcome is uncertain, independently reopen the target before retrying. Retry once if the write is confirmed absent and the cause has been addressed. Report an uncertain state if the portal cannot establish the outcome.
-6. Return the platform, displayed store or role and outcome. For access checks, return the method, login status and verified event view. For writes, include whether you created, reused or updated the event, the date/time, visible reference or ID, status and direct record link. Include the EventLink Companion code if shown and explain any venue or template limitation. Label unresolved values “unverified” or “未核实”. When requested to update Head Start, use the host's authorised Sheets workflow or equivalent to read the exact event tab, add the verified platform status and links and read them back. Add website publication status only when verified. Keep the existing event-page and admin links.
+6. Return the platform, displayed store or role and outcome. For access checks, return the method, login status and verified event view. For writes, include whether you created, reused or updated the event, the date/time, visible reference or ID, status and direct record link. Include the EventLink Companion code if shown and explain any venue or template limitation. Label unresolved values “unverified” or “未核实”. When authorised, write verified status and links to the specified destinations. A Google Drive document or sheet, website event, Calendar record, Slack Canvas, or another designated destination may receive them. Identify the exact record and field or section, use its native workflow, preserve other content and confirm the saved result. Keep organiser links appropriate to the audience. Record website publication status only after verification.
 
 ## Authorisation and privacy
 

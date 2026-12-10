@@ -6,7 +6,8 @@ description: >-
   Reconcile an earlier P9 event page, a Google Drive event spreadsheet, prompt
   details, or another retailer's event listing into P9's own event information
   (创建赛事页面、比赛信息页、活动门票、Divi可视化编辑、报名字段、赛事SEO).
-  Use for website event publishing, not organiser-portal registration or results.
+  Use for P9 website event pages and ticketing. Route multi-surface event work to
+  p9-event-management.
 ---
 
 # P9 Event Page
@@ -19,6 +20,9 @@ and Chinese requests and use the same workflow for both. Follow an explicit
 output-language request; otherwise respond in the user's primary language. Write
 P9 website copy in natural British English unless the user requests another
 language. Preserve official product names, IDs, paths and API names.
+
+Use `p9-event-management` for cross-platform event coordination. Use
+`p9-game-tournament-management` for the game-specific official sanction system.
 
 Creating a website listing does not register a tournament with its organiser,
 submit results, send announcements, change site-wide templates or modify Drive
@@ -99,6 +103,7 @@ record before retrying or switching routes.
    entry prizes and prize conditions without burying them in marketing copy.
    Use existing P9 styling and responsive columns. A styled HTML blob inside a
    Code module or one giant Text module is not a successful Divi implementation.
+   For publication, apply the [three required policy sections](references/tickets-seo-and-acceptance.md#required-policy-sections-for-publication).
    Use authorised existing images or user-supplied artwork; honour “we will
    upload images later”. Generate a banner only if the user authorises it.
 
@@ -118,13 +123,14 @@ record before retrying or switching routes.
    a button click. Use the acceptance reference for the exact checks. If a save
    times out, reconcile the event/ticket ID and saved content before retrying.
 
-7. **Close the loop.** If requested, write the verified public URL and event
-   admin-edit URL into the exact Head Start sheet cells, preserving other values,
-   formulas and access. Update Slack/Canvas only within the requested scope,
-   using its existing structure. Re-read any written links. Return the page and
-   editing links, actual save/publication status, ticket summary and material
-   unresolved facts. Distinguish preparation, saved draft, published page and
-   tested registration; do not claim an untested checkout succeeded.
+7. **Close the loop.** Return the verified public and admin-edit URLs and
+   actual page and ticket state. When authorised, write back to each designated
+   record, such as a Drive document or spreadsheet, website page, Calendar event,
+   or Slack Canvas section. Identify the exact field, cell or section and use
+   the appropriate link for its audience. If using the event brief, record
+   each target and the link to write in `source_writeback.destinations`.
+   Preserve unrelated content and access, and read back each change. Distinguish preparation, saved draft, published
+   page and tested registration.
 
 ## Failure and retry limits
 
@@ -150,13 +156,15 @@ record before retrying or switching routes.
 - Facts, thresholds and public promises agree with the reconciled brief.
 - Divi contains native editable modules, and saved content reopens correctly.
 - Desktop/mobile views show the necessary information and usable booking link.
+- Published pages contain all three required policy sections and the correct
+  refund deadline for the event date.
 - Requested tickets, player fields, SEO and event metadata have saved readback.
 - Existing orders, unrelated event data and global templates remain intact.
 - The handoff includes verified links, status and any actual limitation.
 
 ## Example requests
 
-- “用上次的 P9 RCQ 页面作参考，按这张 Head Start 表建立新比赛和门票，用 Divi。”
+- “用上次的 P9 RCQ 页面作参考，按指定的活动资料表建立新比赛和门票，用 Divi。”
 - “Create our event page from this prompt. Collect each player's Wizards email.”
 - “把这家店的比赛安排改成 P9 的版本；场地、日期、票价用我提供的信息。”
 - “Update this existing event's prizes and SEO; preserve its tickets and URL.”
