@@ -26,12 +26,17 @@ field names and menu labels. Use the same workflow in either language.
 
 ## P9 read access · London 一次登录，按店查询
 
-**Use one London login for P9 reads.** P9's London head-office account can
+**Use one London login for P9 reads and all three approved transfer stages.**
+P9's London head-office account can
 view information for London itself, Canary Wharf (CW) and Roman Road (RR/Bow).
 Reuse an authorized London session or sign in once with the configured London
 owner block (`master` in Store Operations). Query the requested stores through
 that session. Do not log into CW and Bow separately for a cross-store lookup.
 Respect any explicit account or session choice.
+
+For CW ↔ RR/Bow transfers, keep London as the actor for creation, dispatch
+and receipt. Bind the source, destination, outward and inward records separately.
+See the [working transfer form](references/stock-flow.md#two-store-transfer).
 
 Keep the **login identity** separate from the **data scope**. “Both shops” means
 CW and RR. Include London records only when requested. Use each module's
@@ -59,6 +64,8 @@ python3 -B .agents/skills/p9-pospal-web/scripts/query_products.py \
 ```
 
 - Replace `--keyword "$productName"` with `--barcode "$code"` for an exact main or alternate barcode.
+  For several codes repeat `--barcode` in one London query. Each store gets one
+  live promotion check for the batch. An alias never doubles the same SKU's stock.
   For known record IDs in **one** store, repeat `--product-id`. Use the installed
   script path if different. The helper reuses the login cookies in memory,
   queries stores concurrently and checks the parent, scope, paging and each
@@ -68,7 +75,8 @@ python3 -B .agents/skills/p9-pospal-web/scripts/query_products.py \
   for recorded inventory. Preserve zero. Treat missing values as unknown. Flag
   untracked or virtual stock and keep same-name SKUs separate by barcode.
   Never use `totalRecord` as units on hand.
-  Name and barcode searches default to enabled records. Use `--enable 0` for disabled records.
+  The default `--enable 1` filter can also return disabled records. Keep them
+  and label the actual `enable` status. Use `--enable 0` to request disabled records.
 - Lead with retail, then give the pre-promotion member prices from
   `discounts.membership` by grade. Group identical amounts and explicitly say
   when member prices equal retail. Flag unverified or restricted grades.
@@ -92,8 +100,12 @@ Use the [operations runner](scripts/operations.py) and its
 ordinary products, transfers, scheduled price documents, purchases and member CRUD.
 Use verified business references and the exact user-authorized stage. Default mode
 performs live reads only. Keep scoped JSON jobs private. Use `--apply` only for an
-authorized write. Reuse one London session for reads, with a verified actor for
-each write. Never repeat an uncertain submission. Check the private journal and
+authorized write. Use `OperationBatch` in one process for related steps, retaining
+each write's identity check, private journal and independent verification.
+For scheduled prices supply `executeAt` in London time. Prefer the closed Monday
+when the date is flexible. Verify the rule and live prices with `price.inspect`
+before Tuesday opening. Keep any date and time explicitly requested by the user.
+Never repeat an uncertain submission. Check the private journal and
 reopen the affected records before further action.
 
 ## Reuse by higher-level skills

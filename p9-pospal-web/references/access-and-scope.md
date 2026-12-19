@@ -39,6 +39,12 @@ add head-office data to a two-shop report or assume a combined stock balance.
 Retain a specifically selected user or session. Check the actual store scope
 returned by each module. Never use a second login to work around a refusal.
 
+**P9 transfers also use London for all three writes.** In the separate
+create, dispatch and receive workflow, reuse that one verified account for
+CW and RR/Bow. Confirm the selected stores and the linked numeric IDs using
+[the transfer form](stock-flow.md#two-store-transfer). This scope does not
+extend to unrelated branch writes.
+
 The [product helper](product-query.md) and [operations runner](operations.md)
 can bind London as the unique parent or verify a single branch by store ID and
 owner account using the authenticated selector. The runner rechecks the actor before

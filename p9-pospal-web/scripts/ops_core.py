@@ -8,12 +8,13 @@ import json
 import os
 from pathlib import Path
 import re
+from types import SimpleNamespace
 import urllib.parse
 from zoneinfo import ZoneInfo
 
 from price_schedule import require
 from product_variants import positive
-from query_products import (QueryError, _ChainTarget, _OwnerQuerySession, _store_config, _unique_keys,
+from query_products import (QueryError, _ChainTarget, _OwnerQuerySession, _store_config, _unique_keys, borrow_reader,
                             resolve_credentials)
 
 BASE_INFO = '/CustomerReport/UpdateCustomerBaseInfo'
@@ -130,7 +131,7 @@ class ProductReader(_ChainTarget):
 
 def product_reads(parent, tasks, lookup):
     """Perform independent product reads only. Preserve order and fail the entire plan on drift."""
-    if len(tasks) < 2 or not hasattr(parent, 'visible_stores'):
+    if len(tasks) < 2 or not hasattr(parent, 'visible_stores') or getattr(parent, 'jar', None) is None:
         return [lookup(parent, store, arg) for store, arg in tasks]
     groups = {}
     for index, (store, arg) in enumerate(tasks):
@@ -140,11 +141,8 @@ def product_reads(parent, tasks, lookup):
 
     def read_group(group):
         store, chunk = group
-        reader = ProductReader(parent, store, parent.visible_stores)
-        try:
+        with borrow_reader(parent, ProductReader, store, parent.visible_stores) as reader:
             return [(index, lookup(reader, store, arg)) for index, arg in chunk]
-        finally:
-            reader.close()
 
     ordered = [None] * len(tasks)
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -157,6 +155,7 @@ def product_reads(parent, tasks, lookup):
 class OperationsSession(_OwnerQuerySession):
     GET = _OwnerQuerySession.GET | {
         '/ProductPurchase/AddNewProductPurchase', '/StockFlow/StockFlowOut',
+        '/Product/ProductPriceScheduleOrder',
         '/Customer/Manage', '/CustomerReport/CustomerDetail', '/Customer/CustomerBaseSetting'}
     POST = _OwnerQuerySession.POST | {
         '/Product/LoadProductPriceScheduleList', '/Product/FindProductPriceSchedule',
@@ -188,6 +187,35 @@ class OperationsSession(_OwnerQuerySession):
             return self.request(path, form)
         finally:
             del self.POST
+
+
+class ReadLane(_ChainTarget):
+    """Additional connections carry the verified parent identity and cannot sign in or write."""
+    GET = OperationsSession.GET - _OwnerQuerySession.GET
+    POST = OperationsSession.POST - {'/account/SignIn'}
+
+    def post(self, path, form):
+        require('userId' not in form or str(form['userId']) in self._visible, 'STORE_SCOPE')
+        result = self.request(path, form)
+        require(isinstance(result, dict) and result.get('successed') is True, 'READ_CONTRACT')
+        return result
+
+
+def independent(ctx, *reads):
+    """Run independent reads, in order of results. Nested reads stay on their own connection."""
+    owner = ctx.read
+    if len(reads) < 2 or not hasattr(owner, 'visible_stores') or getattr(owner, 'jar', None) is None:
+        return [read(ctx) for read in reads]
+
+    def worker(read):
+        with borrow_reader(owner, ReadLane, ctx.parent, owner.visible_stores) as lane:
+            view = SimpleNamespace(job=ctx.job, key=ctx.key, parent=ctx.parent, read=lane)
+            return read(view)
+
+    with ThreadPoolExecutor(max_workers=min(4, len(reads) - 1)) as pool:
+        jobs = [pool.submit(worker, read) for read in reads[1:]]
+        first = reads[0](ctx)
+        return [first] + [job.result() for job in jobs]
 
 
 def outside_package(path):
@@ -253,9 +281,13 @@ class Context:
             block = self.block if store == self.parent else single(
                 [k for k, v in self.stores.items() if v == store], 'STORE_SCOPE')
             session = OperationsSession(self.origin, store, keep_alive=True)
+            try:
+                session.login(resolve_credentials(block, self.project))
+                self._verify(session)
+            except BaseException:
+                session.close()
+                raise
             self.sessions[store] = session
-            session.login(resolve_credentials(block, self.project))
-            self._verify(session)
         return self.sessions[store]
 
     @property

@@ -141,6 +141,7 @@ class SharedLoginTests(unittest.TestCase):
                      {"id": 101, "isParent": 0}, {"id": 102, "isParent": 0}]
         self.after, self.wrong_detail, self.denied = None, False, False
         self.broken_discounts = False
+        self.enabled = 1
         test = self
 
         class ChainConnection:
@@ -201,7 +202,8 @@ class SharedLoginTests(unittest.TestCase):
                     target = form["productId"][:-1]
                     return Response(url, {"successed": True, "product": {
                         "id": form["productId"], "uid": "9007199254740999", "barcode": "001",
-                        "customerPrices": [], "isCustomerDiscount": 1, "enable": 1,
+                        "customerPrices": [], "isCustomerDiscount": 1, "enable": test.enabled,
+                        "productExtBarcodes": [{"extBarcode": "ALT"}],
                         "userId": "100" if test.wrong_detail else target, "stock": int(target) - 100,
                         "sellPrice": int(target) - 90, "name": "Test"}})
                 raise AssertionError("unexpected route")
@@ -241,6 +243,41 @@ class SharedLoginTests(unittest.TestCase):
             for store in ("cw", "bow"):
                 terms = stores[store]["products"][0]["discounts"]
                 self.assertEqual(terms["promotions"][0]["percentOff"], 10)
+
+    def test_batch_shares_promotions_deduplicates_aliases_and_keeps_disabled(self):
+        self.enabled = 0
+        result = q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, barcode=["001", "ALT", "001", "002"],
+                               discounts=True)
+        self.assertTrue(result["complete"])
+        self.assertEqual([p["enable"] for p in result["products"]], [0])
+        self.assertEqual([s["productIds"] for s in result["searches"]], [["1010"], ["1010"], []])
+        self.assertEqual(sum(p == "/Promotion/FindPromotion" for p, _ in self.calls), 1)
+        self.assertEqual(result["products"][0]["discounts"]["promotions"], [])
+
+    def test_warm_query_rechecks_scope_stock_and_discounts(self):
+        parent = q._OwnerQuerySession(ORIGIN, "100", keep_alive=True)
+        try:
+            parent.login(FAKE_ACCESS)
+            stores = {"cw": "101"}
+            first = q.query_scoped(parent, stores, barcode="001")
+            self.assertTrue(first["complete"])
+            self.broken_discounts = True
+            second = q.query_scoped(parent, stores, barcode="001")
+            self.assertFalse(second["complete"])
+            self.assertEqual(self.calls.count(("/account/SignIn", None)), 1)
+            self.assertEqual(self.calls.count(("/Account/LoadSubStoresWithGradeDDLJson", None)), 4)
+            self.assertEqual(self.calls.count(("/Product/FindProduct", None)), 2)
+            self.assertEqual(self.calls.count(("/Promotion/FindPromotion", None)), 2)
+            self.assertEqual(sum(type(r) is q._ChainTarget for r in parent._idle), 1)
+            self.assertTrue(all(len(r.jar) == 0 for r in parent._idle))
+        finally:
+            parent.close()
+
+    def test_reject_bad_batch_before_login(self):
+        for codes in ([], ["001", " "], ["001"] * 51):
+            with self.assertRaisesRegex(q.QueryError, "PRODUCT_INPUT"):
+                q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, barcode=codes)
+        self.assertFalse(self.calls)
 
     def test_failed_promotion_detail_keeps_retail_and_flags_incomplete(self):
         self.broken_discounts = True
@@ -394,6 +431,18 @@ class ProductQueryTests(unittest.TestCase):
                 q.query_products(ORIGIN, "100", keyword="测试", credentials=FAKE_ACCESS)
             self.assertEqual(len(opened), 2)
             self.assertTrue(opened[1].closed)
+
+    def test_idle_socket_is_closed_before_send_and_failed_post_is_not_replayed(self):
+        with patch.object(q.urllib.request, "getproxies", return_value={}), \
+                patch.object(q.http.client, "HTTPSConnection") as make:
+            client = q.Session(ORIGIN, "100", keep_alive=True)
+            self.addCleanup(client.close)
+            conn = make.return_value
+            client.opener.last_use = q.time.monotonic() - 60
+            conn.request.side_effect = OSError("disconnected")
+            with self.assertRaisesRegex(q.QueryError, "TRANSPORT_OR_RESPONSE"):
+                client.request("/Product/FindProduct", {"productId": "101"})
+            self.assertEqual([call[0] for call in conn.method_calls], ["close", "request"])
 
     def test_response_limit_also_applies_after_decompression_and_proxies_are_preserved(self):
         response = Response(ORIGIN, "", headers={"Content-Encoding": "gzip"})

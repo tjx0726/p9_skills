@@ -1,5 +1,5 @@
 """Read and match current PosPal promotion rules. No checkout or member lookup."""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from html.parser import HTMLParser
@@ -137,12 +137,16 @@ def load(request, stores, workers):
         details = {key: guarded(detail, request, key) for key in keys}
         return indexes, details, guarded(load_grades, request), guarded(load_payments, request)
     with ThreadPoolExecutor(max_workers=workers) as pool:
+        lists = {pool.submit(guarded, list_rules, request, store): store for store in stores}
         grades = pool.submit(guarded, load_grades, request)
         payments = pool.submit(guarded, load_payments, request)
-        lists = {store: pool.submit(guarded, list_rules, request, store) for store in stores}
-        indexes = {store: item.result() for store, item in lists.items()}
-        keys = dict.fromkeys(key for rows in indexes.values() for key in (rows or {}))
-        details = dict(zip(keys, pool.map(lambda key: guarded(detail, request, key), keys)))
+        indexes, pending = {}, {}
+        for item in as_completed(lists):
+            rows = indexes[lists[item]] = item.result()
+            for key in rows or {}:
+                if key not in pending:
+                    pending[key] = pool.submit(guarded, detail, request, key)
+        details = {key: item.result() for key, item in pending.items()}
         return indexes, details, grades.result(), payments.result()
 
 

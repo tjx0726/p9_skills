@@ -2,6 +2,7 @@
 """Read live PosPal prices, discounts, stock, units, barcodes and status. Python 3.10+."""
 
 import argparse
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 from datetime import datetime, timezone
@@ -15,6 +16,7 @@ from pathlib import Path
 import re
 import sys
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -191,6 +193,7 @@ class _QueryConnection:
 
     def __init__(self, origin, jar):
         self.origin, self.jar = origin, jar
+        self.last_use = None
         self.connection = http.client.HTTPSConnection(urllib.parse.urlsplit(origin).netloc, timeout=25)
 
     def open(self, request, timeout):
@@ -198,6 +201,10 @@ class _QueryConnection:
             raise QueryError("ORIGIN")
         request.add_header("Accept-Encoding", "gzip")
         self.jar.add_cookie_header(request)
+        # Drop an idle socket before sending anything. Never replay a request.
+        if self.last_use is not None and time.monotonic() - self.last_use > 20:
+            self.connection.close()
+        self.last_use = time.monotonic()
         self.connection.request(request.method, request.selector, request.data, dict(request.header_items()))
         response = self.connection.getresponse()
         response.url = request.full_url  # HTTPConnection never follows a redirect.
@@ -241,8 +248,13 @@ class Session:
             else:
                 opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(self.jar))
         self.opener = opener
+        self._idle = []
+        self._lock = threading.Lock()
 
     def close(self):
+        for reader in self._idle:
+            reader.close()
+        self._idle.clear()
         if self.jar is not None:
             if isinstance(self.opener, _QueryConnection):
                 self.opener.close()
@@ -446,6 +458,9 @@ class _OwnerQuerySession(Session):
 class _ChainTarget(Session):
     """One scoped reader. The parent session checks the live selector around the whole batch."""
 
+    GET = set()
+    POST = {"/Product/LoadProductSummary", "/Product/LoadProductsByPage", "/Product/FindProduct"}
+
     def __init__(self, parent, target_id, visible):
         if target_id not in visible:
             raise QueryError("STORE_NOT_VISIBLE")
@@ -461,6 +476,41 @@ class _ChainTarget(Session):
             raise QueryError("STORE_NOT_VISIBLE")
 
 
+@contextmanager
+def borrow_reader(parent, kind, store, visible):
+    """Lease one private socket for one identity, route allowlist and store. Cache no responses."""
+    if store not in visible:
+        raise QueryError("STORE_NOT_VISIBLE")
+    with parent._lock:
+        reader = next((r for r in reversed(parent._idle) if type(r) is kind and r.user_id == store), None)
+        if reader is not None:
+            parent._idle.remove(reader)
+    if reader is None:
+        reader = kind(parent, store, visible)
+    else:
+        reader._visible = visible
+        for cookie in parent.jar:
+            reader.jar.set_cookie(copy(cookie))
+    try:
+        yield reader
+    except BaseException:
+        reader.close()
+        raise
+    else:
+        reader.jar.clear()
+        with parent._lock:
+            if len(parent._idle) >= 12:
+                parent._idle.pop(0).close()
+            parent._idle.append(reader)
+
+
+class _DiscountReader(_ChainTarget):
+    def __init__(self, parent, target_id, visible):
+        import product_discounts
+        super().__init__(parent, target_id, visible)
+        self.GET, self.POST = product_discounts.GET, product_discounts.POST
+
+
 def _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages):
     if (not isinstance(product_ids, (list, tuple)) or sum((bool(product_ids), keyword is not None, barcode is not None)) != 1
             or any(value is not None and (not isinstance(value, str) or not value.strip()) for value in (keyword, barcode))):
@@ -474,34 +524,24 @@ def _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages):
 def _promotion_data(session, stores):
     """Only the four pricing routes are allowed in these read-only workers."""
     import product_discounts as discounts
-    local = threading.local()
-    readers = []
     denied = threading.Event()
 
     def read(path, form=None):
-        if not hasattr(local, "reader"):
-            borrowed = session.opener if session.jar is None else None
-            reader = Session(session.origin, session.user_id, borrowed, keep_alive=True)
-            reader.GET, reader.POST = discounts.GET, discounts.POST
-            if session.jar is not None:
-                for cookie in session.jar:
-                    reader.jar.set_cookie(copy(cookie))
-            readers.append(reader)
-            local.reader = reader
         if denied.is_set():
             raise QueryError("ACCESS_OR_SESSION")
         try:
-            return local.reader.request(path, form)
+            if session.jar is None:
+                reader = Session(session.origin, session.user_id, session.opener)
+                reader.GET, reader.POST = discounts.GET, discounts.POST
+                return reader.request(path, form)
+            with borrow_reader(session, _DiscountReader, session.user_id, {session.user_id}) as reader:
+                return reader.request(path, form)
         except QueryError as exc:
             if exc.code == "ACCESS_OR_SESSION":
                 denied.set()
             raise
 
-    try:
-        return discounts.load(read, stores, workers=4 if session.jar is not None else 1)
-    finally:
-        for reader in readers:
-            reader.close()
+    return discounts.load(read, stores, workers=6 if session.jar is not None else 1)
 
 
 def _apply_discounts(result, products, catalog):
@@ -527,7 +567,7 @@ def query_products(origin, expected_user_id, product_ids=(), keyword=None, barco
 
 
 def _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages,
-                   *, check_discounts=False, discount_inputs=None):
+                   *, check_discounts=False, discount_inputs=None, close=True):
     try:
         if credentials is not None:
             session.login(credentials)
@@ -575,7 +615,8 @@ def _query_session(session, credentials, ids, keyword, barcode, enable, page_siz
             session.confirm_store()
         return result
     finally:
-        session.close()
+        if close:
+            session.close()
 
 
 def _store_results(targets, lookup, workers):
@@ -594,42 +635,89 @@ def _store_results(targets, lookup, workers):
             "complete": all(r["complete"] for r in stores.values()), "stores": stores}
 
 
-def query_chain(origin, parent_id, credentials, targets, product_ids=(), keyword=None, barcode=None,
-                enable="1", page_size=50, max_pages=20, *, discounts=False):
-    """One configured parent login for a read-only batch, even for a single branch."""
-    ids = _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages)
+def _chain_inputs(targets, product_ids, keyword, barcode, enable, page_size, max_pages):
+    codes = barcode if isinstance(barcode, (list, tuple)) else [barcode]
+    if not 1 <= len(codes) <= 50 or (isinstance(barcode, (list, tuple)) and
+                                   any(not isinstance(v, str) or not v.strip() for v in codes)):
+        raise QueryError("PRODUCT_INPUT")
+    ids = _query_ids(product_ids, keyword, codes[0], enable, page_size, max_pages)
     targets = {label: exact_id(uid) for label, uid in targets.items()}
     if not targets or (ids and len(targets) > 1) or len(set(targets.values())) != len(targets):
         raise QueryError("STORE_MAP")
+    return targets, ids, list(dict.fromkeys(v.strip() if v else v for v in codes))
+
+
+def query_chain(origin, parent_id, credentials, targets, product_ids=(), keyword=None, barcode=None,
+                enable="1", page_size=50, max_pages=20, *, discounts=False):
+    """One configured parent login for a read-only batch, even for a single branch."""
+    args = _chain_inputs(targets, product_ids, keyword, barcode, enable, page_size, max_pages)
     parent = _OwnerQuerySession(origin, parent_id, keep_alive=True)
     try:
         parent.login(credentials)
-        visible = parent.parent_scope(targets)
-        inputs = {label: [] for label in targets} if discounts else {}
-
-        def lookup(label):
-            reader = _ChainTarget(parent, targets[label], visible)
-            return _query_session(reader, None, ids, keyword, barcode, enable, page_size, max_pages,
-                                  discount_inputs=inputs.get(label))
-
-        if discounts and visible:
-            # Product paging and promotion lists start together after one verified login.
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                pending = pool.submit(_promotion_data, parent, visible)
-                result = _store_results(targets, lookup, workers=3)
-                catalog = pending.result()
-            for label in targets:
-                scoped = result if len(targets) == 1 else result["stores"][label]
-                if scoped["verified"] and scoped["products"]:
-                    _apply_discounts(scoped, inputs[label], catalog)
-                    result["complete"] = result["complete"] and scoped["complete"]
-        else:
-            result = _store_results(targets, lookup, workers=3)
-        if parent.parent_scope(targets) != visible:
-            raise QueryError("STORE_MISMATCH")
-        return result
+        return _lookup_chain(parent, *args, keyword, enable, page_size, max_pages, discounts)
     finally:
         parent.close()
+
+
+def query_scoped(parent, targets, product_ids=(), keyword=None, barcode=None,
+                 enable="1", page_size=50, max_pages=20, *, discounts=True):
+    """Use a live London session. Recheck scope and reload products and promotions on every call."""
+    args = _chain_inputs(targets, product_ids, keyword, barcode, enable, page_size, max_pages)
+    return _lookup_chain(parent, *args, keyword, enable, page_size, max_pages, discounts)
+
+
+def _lookup_chain(parent, targets, ids, codes, keyword, enable, page_size, max_pages, discounts):
+    visible = parent.parent_scope(targets)
+    inputs = {label: [] for label in targets} if discounts else {}
+
+    def lookup(label):
+        def search(code):
+            sources = [] if discounts else None
+            with borrow_reader(parent, _ChainTarget, targets[label], visible) as reader:
+                part = _query_session(reader, None, ids, keyword, code, enable, page_size, max_pages,
+                                      discount_inputs=sources, close=False)
+            return part, sources
+
+        if len(codes) == 1:
+            part, sources = search(codes[0])
+            if discounts:
+                inputs[label] = sources
+            return part
+
+        # Bound the total number of catalog connections even for a three-store lookup.
+        with ThreadPoolExecutor(max_workers=min(len(codes), max(1, 4 // len(targets)))) as pool:
+            pairs = list(pool.map(search, codes))
+        seen, searches = {}, []
+        for part, sources in pairs:
+            rows = part["products"]
+            searches.append(dict(part["search"], matches=len(rows), productIds=[row["id"] for row in rows]))
+            for i, row in enumerate(rows):
+                # Multiple barcodes of one SKU must never multiply its stock.
+                value = (row, sources[i] if discounts else None)
+                if seen.setdefault(row["id"], value) != value:
+                    raise QueryError("PRODUCT_SEARCH_CHANGED")
+        if discounts:
+            inputs[label] = [source for row, source in seen.values()]
+        return dict(verified=True, complete=all(p["complete"] for p, _ in pairs),
+                    queriedAt=max(p["queriedAt"] for p, _ in pairs), searches=searches,
+                    products=[row for row, source in seen.values()])
+
+    if discounts and visible:
+        # Product paging and promotion lists start together after one verified login.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(_promotion_data, parent, visible)
+            result = _store_results(targets, lookup, workers=3)
+            catalog = pending.result()
+        for label in targets:
+            scoped = result if len(targets) == 1 else result["stores"][label]
+            if scoped["verified"] and scoped["products"]:
+                _apply_discounts(scoped, inputs[label], catalog)
+                result["complete"] = result["complete"] and scoped["complete"]
+    else:
+        result = _store_results(targets, lookup, workers=3)
+    if parent.parent_scope(targets) != visible:
+        raise QueryError("STORE_MISMATCH")
+    return result
 
 
 class PrivateArgumentParser(argparse.ArgumentParser):
@@ -678,8 +766,9 @@ def mapped_targets(path, blocks, origin=None):
 
 def main(argv=None):
     parser = PrivateArgumentParser(description=__doc__)
-    for name in ("origin", "expected-user-id", "project-dir", "credential-file", "keyword", "barcode"):
+    for name in ("origin", "expected-user-id", "project-dir", "credential-file", "keyword"):
         parser.add_argument("--" + name)
+    parser.add_argument("--barcode", action="append", help="Exact barcode. Repeat with a shared London login.")
     parser.add_argument("--store", action="append", help="Target store. Repeat with --store-map to compare stores.")
     parser.add_argument("--store-map", help="Trusted project JSON with origin, store IDs and optional sharedLogin.")
     parser.add_argument("--product-id", action="append", default=[])
@@ -701,6 +790,12 @@ def main(argv=None):
         if not origin or len(blocks) != 1 or not blocks[0] or not args.expected_user_id:
             raise QueryError("QUERY_SETUP_REQUIRED")
         targets = {blocks[0]: args.expected_user_id}
+
+    if args.barcode:
+        if len(args.barcode) == 1:
+            args.barcode = args.barcode[0]
+        elif login is None:
+            raise QueryError("SHARED_LOGIN_REQUIRED")
 
     def lookup(block):
         credentials = resolve_credentials(block, project, args.credential_file)

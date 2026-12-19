@@ -15,6 +15,53 @@ Do not collapse these levels into “tested”. Upgrade evidence only after an a
 authorized run, and describe the result without secrets, real account values, member
 records, cookies, browser endpoints or historical production payloads.
 
+## Live transfer, timing and batch review (2026-12-19)
+
+- [x] **Metadata, bilingual discovery, instructions and workflow.** The entry
+  point and catalog cover shop and head-office scope, status, price and stock
+  checks, London-time scheduling and separate transfer stages. The detailed
+  [job guide](operations.md) links the [transfer form](stock-flow.md#two-store-transfer)
+  with synthetic values. Examples separate authorizations and preserve exact IDs.
+- [x] **Context, output and verification.** Keep task-language answers and
+  explicit inventory, time and status fields. A dedicated test product was
+  created, renamed and given an alternate barcode, then copied to both stores.
+  Checked prices, member tiers and promotion scope. Two exact codes resolved to
+  one SKU per store. The transfer created, dispatched and received one unit
+  through London alone, with separate IDs, stock deltas and ledger entries.
+  No branch login was made for those steps.
+- [x] **Live write boundaries.** A dedicated test supplier and zero-cost test
+  order covered automatic approval, a partial receipt and final receipt with
+  a gift. A synthetic member was created, initialized, read, edited and
+  retired after an independent history and rights review. Verified the
+  immediate price change, the future rule's native time and pending state,
+  and later execution with matching live retail and tier prices. An observed
+  delay of about ten minutes on this test is not a fixed scheduling interval.
+  Supplier binding, mode setup, editing one Games interest and cleanup used
+  scoped test adapters. They are outside the general job interface.
+- [x] **Security, configuration and errors.** Existing owner settings and
+  private store mapping remain in use. Workers receive separate read-only
+  connections. Sessions stay in memory. Tests cover missing stores, disabled
+  matches, interrupted replies, conflicting UIDs, clock drift, London DST gaps
+  and folds, rollover and single-use journals. No credentials, real business
+  inputs, member data or request captures ship in this package.
+- [x] **Dependencies, setup, scripts and package boundaries.** No new
+  package or sibling dependency. Python uses system zone data for
+  Europe/London and Asia/Shanghai. Existing Node modules remain available.
+  Isolated Python 3.11 and 3.15 runs passed 104 tests each. Node 26 passed
+  79 tests. Checked skill metadata, local links, JSON and synthetic examples.
+- [x] **Timing and reproducibility.** Separate process startup and login from
+  warm reads. Compare medians for repeated queries, and count a successful
+  workflow separately from recovery. Three alternating read trials on one
+  test product checked stock, prices, dual-status lookup and pre-receipt
+  reads. Later refinements to product verification and receipt preparation
+  were timed as reads, without generating additional live documents.
+- [ ] **Weak-model, discovery and language matrix.** Guidance and examples
+  were reviewed in both languages. No independent model or automatic
+  discovery run, minimum Python 3.10 runtime or other OS was tested. Manual
+  approval on a pending live order, combined workflows, checkout, label
+  printing and physical scans remain unverified. Earlier reviews below
+  describe the narrower evidence available at each date.
+
 ## Price and discount review (2026-12-19)
 
 - [x] **Metadata, language and routing.** Updated English and Chinese discovery
@@ -89,8 +136,9 @@ records, cookies, browser endpoints or historical production payloads.
   schema and preflighted a synthetic absent member number. No existing
   member profile was opened. A separate timed run reused one London login
   for the three-scope barcode check and purchase/configuration reads.
-- [ ] **Cross-model and live-write limits.** No new production write was
-  requested or executed. Simulations establish request and verification logic,
+- [ ] **Original preflight limits.** This earlier preflight did not submit
+  writes. See the dated batch review above for later live evidence.
+  Simulations establish request and verification logic,
   not live acceptance, permissions, timing or future execution. Staged receiving,
   combined transfers, conversion or warehouse branches, financial or entitlement
   actions and native checkout are outside this runner. No independent automatic
@@ -227,11 +275,11 @@ orders, IDs, account files, member rows and raw captures were not bundled.
 | Packaging strategies | `商品数据与计价.md`, 2026-10-11: traditional pack configuration and unpack/assembly had historical stock/readback evidence; minimum-unit virtual stock was inspected in source/configuration, not validated by those traditional tests. Native sales/refunds in the report do not authorize native work here. |
 | Purchases and linked direct receipt | Product workflow `purchase.md` / `backend-contracts.md` and product report: direct HTTP CreateProductPurchase and ProductPurchase/CreateStockFlowIn with purchase, stock-flow lines and fresh-stock readback. Some batches auto-approved; independent AuditProductPurchase was source-mapped, not tested by that success. Unknown staged/warehouse/quality branches need their actual contract. Derived DTO totals were not sole evidence. |
 | Independent inbound | Official [inbound guide](https://blog.pospal.cn/kb/2129): documented pending versus completed receipt, prepayment and supplier-update options. No independent inbound was executed to author this package. |
-| Two-ended transfer | `门店调货流程.md`: three-stage browser submission/capture plus two-store records/stocks/ledgers. Those captured web contracts can use the request channel first; the original transport was not an independent HTTP trial. One reverse request body was not retained. Combined branches were inspected, not all executed. |
+| Two-ended transfer | Historical browser captures were followed by a direct HTTP trial on 2026-12-19. London completed all three CW to RR stages, verified against both documents, stocks and ledgers. See [stock flow](stock-flow.md#two-store-transfer). Combined branches still require separate verification. |
 | Member base/private fields and Games | `会员功能调用链.md`, 2026-10-10 sections on structured titles, capacity/text limits and cross-store initialization: title JSON, actual owner/key binding, JSON save and independent complete readback. Confirmed P9 new-member default explicitly initializes all zero when no interests are specified; it is not a universal tenant default. |
 | Separate member experiments and limits | The 2026-10-09/10 sequence tested remarks, base/private values, shared field count, Games and title metadata separately. UI limits were remarks 128, values 20, title 10; web API English/common Chinese 255 complete, 256 truncated despite success. The 255-Chinese value was 765 bytes; emoji/combining boundaries remain unknown. Basic/private share 30 definitions. The 76-character test/restoration, later three-store/202-member zero initialization and in-place 237-character title change were separate historical experiments, never a default bulk action. |
 | Member single deletion | Official [member guide](https://blog.pospal.cn/kb/1177) documents the edit/trash route and no bulk deletion. No current-tenant deletion was tested here. |
-| Price schedule | Product report/frozen mapping 2026-10-11 established editor/scheduled-Save observations only. On 2026-11-29, one authorized immediate retail/existing-member-tier Save→readback→Batch flow was executed and verified for two assigned stores; the unassigned operation-store copies and protected fields were checked. See [Price schedule](price-schedule.md) for the exact bounded contract. Scheduled execution, cost/label/automatic-discount branches and native checkout remain unverified. Official [price guide](https://blog.pospal.cn/kb/2479) is general guidance. |
+| Price schedule | Product report/frozen mapping 2026-10-11 established editor/scheduled-Save observations only. On 2026-11-29, one authorized immediate retail/existing-member-tier Save→readback→Batch flow was executed and verified for two assigned stores; the unassigned operation-store copies and protected fields were checked. See [Price schedule](price-schedule.md) for the exact bounded contract. The 2026-12-19 live review also verified one London-time scheduled change through execution. Cost, label, automatic-discount branches and native checkout remain unverified. Official [price guide](https://blog.pospal.cn/kb/2479) is general guidance. |
 | Discount, stepped and package promotions | Official [discount guide](https://blog.pospal.cn/kb/2195), [stepped guide](https://blog.pospal.cn/kb/28774) and [package guide](https://blog.pospal.cn/kb/28778): documented menus/conditions, not tenant-specific save or checkout verification. |
 | Owned coupons | `优惠券核销与有效期.md`: historical bounded rule/instance behavior; official [coupon guide](https://blog.pospal.cn/kb/2082) supplies web navigation. Single-instance expiry extension was not proven; fixed-rule changes must not be generalized to relative validity. |
 | Independent count cards | Official [count-card guide](https://blog.pospal.cn/kb/109): definitions and web detail routes; current-role purchase/redemption controls are unverified. No course/third-party API prerequisite is imposed. |

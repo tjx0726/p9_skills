@@ -16,8 +16,11 @@ For a catalogue-wide Normal-versus-default audit or correction, use
 each SKU's own retail amount, handles missing Normal tiers and preserves discount
 mode, salability and other grades across enabled/disabled store records.
 
-For an explicitly scheduled document, use [price.create](operations.md) and
-verify pending state. It never calls the immediate execution endpoint.
+For an explicitly scheduled document use [price.create and price.inspect](operations.md).
+Input London time and check the returned server time. Prefer a closed Monday
+when timing is flexible. Confirm execution and actual retail and tier prices
+before Tuesday opening. Pending schedules can run late. Never use the immediate
+execution endpoint as a retry.
 
 For the verified immediate retail/existing-member-tier branch, read
 [Price schedule](price-schedule.md) for the exact Save → readback → Batch contract,
@@ -50,8 +53,11 @@ Historical Windows evidence mapped the head-office editor without a local price 
 A separate Mac scheduled `Save` and later fresh state were observed, without `Batch`.
 Immediate `Save → Batch` was only mapped in that earlier evidence; its exact
 serialization and bounded execution were verified on 2026-11-29 as documented in
-the linked reference. Scheduled time semantics, cost changes, automatic all-grade
-discounts and label synchronization remain outside that verified branch. Establish
+the linked reference. The 2026-12-19 P9 scheduled test verified London-to-server
+conversion and actual retail and member prices after execution. One test took
+about ten minutes past its requested time to show the new prices. This does
+not establish a fixed delay. Cost changes, automatic all-grade discounts and
+label synchronization remain outside that verified branch. Establish
 missing contracts with observation; do not replay old tests or generalize state labels.
 
 ## Discounts, special prices and stepped offers

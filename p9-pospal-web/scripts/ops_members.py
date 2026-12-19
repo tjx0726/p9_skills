@@ -3,7 +3,7 @@ from copy import deepcopy
 from datetime import date
 import urllib.parse
 
-from ops_core import Form, decimal, decode, encode, identity, now, shape, single, string, variable
+from ops_core import Form, decimal, decode, encode, identity, independent, now, shape, single, string, variable
 from product_variants import positive, require
 
 GAMES = ('pokemon', 'magic', 'yugioh', 'fab', 'elestrals', 'gundam', 'riftbound', 'digimon')
@@ -54,10 +54,11 @@ def customer(ctx, store, number, expected=None):
 
 def absent(ctx, number):
     # Include disabled and expired records across all sharing stores. Ambiguity blocks mutation.
-    for kind in (1, 0, 2):
-        result = ctx.read.post('/Customer/LoadCustomerSummary', dict(createUserId='', categoryUid='',
+    def check(c, kind):
+        result = c.read.post('/Customer/LoadCustomerSummary', dict(createUserId='', categoryUid='',
                                tagUid='', guiderUid='', type=kind, keyword=number))
         require(type(result['totalRecord']) is int and result['totalRecord'] == 0, 'MEMBER_MATCH_OR_AMBIGUITY')
+    independent(ctx, *(lambda c, k=k: check(c, k) for k in (1, 0, 2)))
 
 
 def base_projection(c):
@@ -142,17 +143,19 @@ def edit(ctx, store, before, action, changes=None):
     if not ctx.apply:
         return dict(fields=sorted(changes or ['Games']))
 
-    def check(current, target, target_archives):
-        require(protected(current) == target and archives(ctx, number) == target_archives, 'MEMBER_READBACK')
+    def check(target, target_archives):
+        current, rows, *definitions = independent(ctx, lambda c: customer(c, store, number, uid),
+            lambda c: archives(c, number), *([definition] if original_definition else []))
+        require(protected(current) == target and rows == target_archives, 'MEMBER_READBACK')
         if original_definition:
-            require(definition(ctx) == original_definition, 'DEFINITION_CHANGED')
+            require(definitions == [original_definition], 'DEFINITION_CHANGED')
 
     def verify(reply):
-        check(customer(ctx, store, number, uid), expected, wanted)
+        check(expected, wanted)
         return dict(changed=True, initialized=bool(updates))
 
     ctx.actor(store)
-    check(customer(ctx, store, number, uid), protected(before), prior)
+    check(protected(before), prior)
     return ctx.write(action, store, form, verify)
 
 
@@ -161,11 +164,10 @@ def create(ctx, store, number):
     shape(job, 'action key store number categoryUid profile')
     profile = edits(job['profile'], 'name tel email birthday remarks')
     require('name' in profile, 'MEMBER_NAME')
-    tier = category(ctx, identity(job['categoryUid']))
-    absent(ctx, number)
+    uid = identity(job['categoryUid'])
+    _, tier, _ = independent(ctx, lambda c: absent(c, number), lambda c: category(c, uid), definition)
     if profile.get('tel') and profile['tel'] != number:
         absent(ctx, profile['tel'])
-    definition(ctx)
     obj = dict(id=0, enable=1, number=number, customerCategoryUid=job['categoryUid'],
                categoryName=tier['name'], discount=tier['discount'], money='0', point='0', tel='',
                birthday='', createdDate=now().date().isoformat(), expiryDate='', credit=0, qq='',
@@ -175,8 +177,10 @@ def create(ctx, store, number):
     if not ctx.apply:
         return dict(fields=sorted(profile), initializesGames=True)
 
+    created = None
     def verify(reply):
-        c = customer(ctx, store, number)
+        nonlocal created
+        c = created = customer(ctx, store, number)
         require(all(c.get(k) == v for k, v in profile.items()) and str(c['enable']) == '1'
                 and str(c['customerCategoryUid']) == job['categoryUid']
                 and decimal(c['discount']) == decimal(tier['discount']) and
@@ -186,8 +190,7 @@ def create(ctx, store, number):
 
     ctx.actor(store)
     result = ctx.write('member.create', store, save_card(obj, {}), verify)
-    c = customer(ctx, store, number)
-    result['games'] = edit(ctx, store, c, 'member.initialize')
+    result['games'] = edit(ctx, store, created, 'member.initialize')
     return result
 
 
@@ -199,7 +202,8 @@ def remove(ctx, store, before):
             'DELETE_REVIEW')
     require(decimal(before['money']) == decimal(before['point']) == 0 and str(before['credit']) == '0'
             and all(decimal(before.get(k) or 0) == 0 for k in
-                    ('giftMoney', 'subsidyAmount', 'debt', 'couponCount', 'remainingCount')), 'MEMBER_RIGHTS')
+                    ('giftMoney', 'subsidyAmount', 'debt', 'couponCount', 'remainingCount', 'couponCodeNum',
+                     'passProductNum', 'shoppingCardNum', 'PrivilegeCardNum', 'giftPackageCount')), 'MEMBER_RIGHTS')
     if not ctx.apply:
         return dict(deleteOne=True, numberReusable=False)
 

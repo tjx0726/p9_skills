@@ -196,24 +196,33 @@ def read_product(api, seed):
     return result
 
 
+def barcode_seeds(api, store, barcode, enable):
+    form = {'userId': store, 'groupBySpu': False, 'categorysJson': '[]', 'enable': enable,
+            'supplierUid': '', 'productTagUidsJson': '[]', 'keyword': barcode}
+    summary = api.post('/Product/LoadProductSummary', form)
+    count = summary.get('totalRecord')
+    require(summary.get('successed') is True and type(count) is int and 0 <= count <= 2000, 'BARCODE_COVERAGE')
+    seeds = []
+    for index in range(1, (count + 99) // 100 + 1):
+        reply = api.post('/Product/LoadProductsByPage', {**form, 'pageIndex': index, 'pageSize': 100, 'orderColumn': '', 'asc': False})
+        require(reply.get('successed') is True and isinstance(reply.get('contentView'), str), 'BARCODE_COVERAGE')
+        seeds.extend(Rows(reply['contentView']).seeds)
+    require(len(seeds) == len({s['id'] for s in seeds}) == count, 'BARCODE_COVERAGE')
+    return seeds
+
+
 def find_exact(api, store, barcode):
-    found, seen = [], set()
-    for enable in (1, 0):
-        form = {'userId': store, 'groupBySpu': False, 'categorysJson': '[]', 'enable': enable,
-                'supplierUid': '', 'productTagUidsJson': '[]', 'keyword': barcode}
-        summary = api.post('/Product/LoadProductSummary', form)
-        count = summary.get('totalRecord')
-        require(summary.get('successed') is True and type(count) is int and 0 <= count <= 2000, 'BARCODE_COVERAGE')
-        seeds = []
-        for index in range(1, (count + 99) // 100 + 1):
-            reply = api.post('/Product/LoadProductsByPage', {**form, 'pageIndex': index, 'pageSize': 100, 'orderColumn': '', 'asc': False})
-            require(reply.get('successed') is True and isinstance(reply.get('contentView'), str), 'BARCODE_COVERAGE')
-            seeds.extend(Rows(reply['contentView']).seeds)
-        require(len(seeds) == len({s['id'] for s in seeds}) == count, 'BARCODE_COVERAGE')
+    return exact_matches(api, store, barcode, (barcode_seeds(api, store, barcode, flag) for flag in (1, 0)))
+
+
+def exact_matches(api, store, barcode, groups):
+    found, seen = [], {}
+    for seeds in groups:
         for seed in seeds:
             if seed['id'] in seen:
+                require(seen[seed['id']] == seed['uid'], 'PRODUCT_IDENTITY')
                 continue
-            seen.add(seed['id'])
+            seen[seed['id']] = seed['uid']
             result = read_product(api, {**seed, 'userId': store})
             p = result['product']
             if p['barcode'] == barcode or any(x['extBarcode'] == barcode for x in p['productExtBarcodes']):

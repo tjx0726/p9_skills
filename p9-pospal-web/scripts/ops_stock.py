@@ -3,7 +3,7 @@ from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from ops_catalog import product, seed
-from ops_core import Form, decimal, now, product_reads, shape, single, string
+from ops_core import Form, decimal, independent, now, product_reads, shape, single, string
 from product_variants import positive, require
 
 
@@ -46,8 +46,8 @@ def listing(ctx, store, purchases=False):
     return result
 
 
-def duplicate(ctx, store, reference, orders=None):
-    rows = list(listing(ctx, store).values())
+def duplicate(ctx, store, reference, orders=None, flows=None):
+    rows = list((listing(ctx, store) if flows is None else flows).values())
     if orders is not None:
         rows.extend(orders.values())
     for row in rows:
@@ -164,7 +164,12 @@ def check_ledger(ctx, products, lines, direction, doc, linked=None):
 
 def check_stock(ctx, products, lines, direction, doc=None, linked=None, supplier=None):
     store = positive(next(iter(products.values()))['userId'])
-    after = product_reads(ctx.read, [(store, seed(p)) for p in products.values()], product)
+    def refresh(c):
+        return product_reads(c.read, [(store, seed(p)) for p in products.values()], product)
+    if doc:
+        sn, after = independent(ctx, lambda c: check_ledger(c, products, lines, direction, doc, linked), refresh)
+    else:
+        after = refresh(ctx)
     current = {p['barcode']: p for p in after}
     for code, old in products.items():
         qty, gift = quantities(lines[code], True)
@@ -175,4 +180,4 @@ def check_stock(ctx, products, lines, direction, doc=None, linked=None, supplier
         require(all(fresh.get(k) == old.get(k) for k in ('sellPrice', 'sellPrice2', 'customerPrices',
                 'barcode', 'baseUnitName')), 'UNEXPECTED_PRODUCT_CHANGE')
     if doc:
-        return check_ledger(ctx, products, lines, direction, doc, linked)
+        return sn

@@ -65,6 +65,20 @@ For the same product across stores use a keyword or barcode. Record IDs are
 store-specific. For several known IDs in a single store pass them together to
 avoid repeating login and search. Never reuse live stock or price from a prior run.
 
+For 2–50 barcodes use repeated `--barcode` options with the shared London mapping.
+One invocation shares a single live check of promotion lists, rule details,
+grades and payment methods. The ordered `searches` entries include each code,
+its match count and `productIds`. Each store's `products` contains one row per
+record, even if both the main and alternate codes match. A conflict between
+reads stops that store. Duplicate input codes are searched once.
+
+In a running Python workflow use `query_scoped(parent, targets, barcode=codes)`
+with the already authenticated London owner session and the trusted alias-to-ID map.
+Use `discounts=False` only for stock or other non-price questions. Each call
+rechecks scope before and after and fetches fresh data. Reusable connections are
+private to the owner, reader type and store. Close the owner on exit. Never persist
+its authentication data or share sockets across simultaneous requests.
+
 ## Single store · Python or Node
 
 Resolve the installed skill root rather than assuming this repository exists.
@@ -154,9 +168,12 @@ with `withParent=true`. Never output the account or selector payload.
 
 ## Search contract and verification
 
-Keyword/barcode search defaults to enabled records (`--enable 1`). Use `--enable 0`
-only when disabled records are requested; known-ID mode reads the specified record
-regardless of its enabled flag. State the search scope when reporting an absence.
+Keyword/barcode searches send `--enable 1` by default. PosPal may still return
+disabled rows. Keep the matches and mark their actual detail status, including
+`enable=0`. A disabled record can have stock and historical prices. Do not
+describe it as currently on sale. Use `--enable 0` for disabled searches.
+Known IDs read the specified records regardless of status. State the scope
+when reporting an absence.
 
 1. Confirm the expected store as above. For an ID batch go directly
    to step 5 with the distinct IDs. The batch shares this check.
@@ -202,7 +219,9 @@ next to the query script. It performs no login of its own.
    For empty assignments require the owner store. Read only the payment labels
    in `GET /Promotion/Manage` and grade settings in `GET /Customer/Manage`.
    The Python London path overlaps these reads with the product query using
-   up to four isolated read-only connections sharing the login in memory.
+   up to six isolated promotion readers sharing the login in memory. Independent
+   product lookups use up to four other readers. Start details as soon as a
+   store's list is available and share each rule across all stores and codes.
    No customer search, member number, voucher lookup or checkout is needed.
 3. Match the verified product UID, category, tags and brand, applying exclusions
    first. Check fixed prices, percentage discounts, stepped offers, second-item

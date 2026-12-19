@@ -1,7 +1,7 @@
 """Supplier orders, approval and partial/full purchase-linked receipts."""
 from decimal import Decimal
 
-from ops_core import Form, decimal, decode, encode, identity, shape, string, variable
+from ops_core import Form, decimal, decode, encode, identity, independent, shape, string, variable
 from ops_stock import (amount, base_unit, check_stock, cost, duplicate, flow, items, listing,
                        quantities, stock_products, verify_items)
 from product_variants import positive, require
@@ -73,8 +73,9 @@ def create(ctx, store, supplier):
     reference = string(job['reference'], 80)
     require(len(reference) >= 4, 'DOCUMENT_REFERENCE')
     order_lines = items(job)
-    orders = listing(ctx, store, True)
-    duplicate(ctx, store, reference, orders)
+    flows, orders, products = independent(ctx, lambda c: listing(c, store),
+        lambda c: listing(c, store, True), lambda c: stock_products(c, store, order_lines))
+    duplicate(ctx, store, reference, orders, flows)
     # A live submission gets its defaults from the actual purchasing actor.
     api = ctx.actor(store) if ctx.apply else ctx.read
     text = api.request('/ProductPurchase/AddNewProductPurchase')
@@ -96,7 +97,6 @@ def create(ctx, store, supplier):
                   productPurchaseFiles=[], items=[])
     require(header['deliveryDate'] or not config['RequireProductPurchaseDeliveryDate'], 'DELIVERY_REQUIRED')
     total = Decimal(0)
-    products = stock_products(ctx, store, order_lines)
     for code, line in order_lines.items():
         shape(line, 'barcode quantity cost', 'gift ref remark')
         qty, gift = quantities(line, True)
@@ -153,21 +153,25 @@ def confirm(ctx, store, supplier, doc):
                     productPurchaseFiles='[]', eidtFile=True), verify, purchaseId=pid)
 
 
-def receive(ctx, store, supplier, doc):
+def receipt_baseline(ctx, store, pid, supplier, number, incoming):
+    return independent(ctx, lambda c: listing(c, store),
+        lambda c: purchase_detail(c, store, pid, supplier, number),
+        lambda c: stock_products(c, store, incoming))
+
+
+def receive(ctx, store, supplier, pid, number):
     job = ctx.job
-    pid = doc['purchaseId']
-    require(doc['status'] in ('待入库', '部分入库') and not doc['special']
-            and (doc['settings'] or {}).get('ConfirmStockIn') == 0, 'DIRECT_RECEIPT_UNAVAILABLE')
     incoming = items(job)
     reference = string(job['reference'], 80)
     require(len(reference) >= 4, 'DOCUMENT_REFERENCE')
-    existing = listing(ctx, store)
+    existing, doc, products = receipt_baseline(ctx, store, pid, supplier, number, incoming)
+    require(doc['status'] in ('待入库', '部分入库') and not doc['special']
+            and (doc['settings'] or {}).get('ConfirmStockIn') == 0, 'DIRECT_RECEIPT_UNAVAILABLE')
     for row in existing.values():
         if row['采购单据号'] == doc['number']:
             require('已完成进货' in row['状态'] and reference.casefold() not in row['备注'].casefold()
                     and ctx.key not in row['备注'], 'PENDING_OR_DUPLICATE_RECEIPT')
     body = dict(needCorfirm='0', remarks=reference + ' [' + ctx.key + ']', expressInfo=None, items=[])
-    products = stock_products(ctx, store, incoming)
     for code, line in incoming.items():
         shape(line, 'barcode quantity cost receivedPaid receivedGift', 'gift ref')
         qty, gift = quantities(line, True)
@@ -195,7 +199,19 @@ def receive(ctx, store, supplier, doc):
     require(purchase_detail(ctx, store, pid, supplier, doc['number']) == doc, 'CONCURRENT_CHANGE')
 
     def verify(reply):
-        after = purchase_detail(ctx, store, pid, supplier, doc['number'])
+        def verify_inbound(c):
+            sfid = positive(reply['sfId']) if reply else next((i for i, r in listing(c, store).items()
+                if i not in existing and c.key in r['备注'] and r['采购单据号'] == doc['number']), None)
+            inbound = flow(c, sfid, store, (12,))
+            require(str(inbound['productPurchaseId']) == pid and inbound['confirmed'] == 1
+                    and str(inbound['stockFlowExt']['supplierUid']) == supplier
+                    and not inbound.get('prevStockFlowId'), 'RECEIPT_LINK')
+            verify_items(inbound, products, incoming, supplier)
+            sn = check_stock(c, products, incoming, 1, inbound, supplier=supplier)
+            return sfid, sn
+
+        (sfid, sn), after = independent(ctx, verify_inbound,
+            lambda c: purchase_detail(c, store, pid, supplier, doc['number']))
         require(after['lines'].keys() == doc['lines'].keys(), 'RECEIPT_SCOPE')
         for code, old in doc['lines'].items():
             row = after['lines'][code]
@@ -205,14 +221,6 @@ def receive(ctx, store, supplier, doc):
                     and row['giftReceived'] == old['giftReceived'] + gift, 'RECEIPT_QUANTITIES')
         partial = any(r['openPaid'] + r['openGift'] for r in after['lines'].values())
         require(after['status'] == ('部分入库' if partial else '已入库'), 'RECEIPT_STATE')
-        sfid = positive(reply['sfId']) if reply else next((i for i, r in listing(ctx, store).items()
-            if i not in existing and ctx.key in r['备注'] and r['采购单据号'] == doc['number']), None)
-        inbound = flow(ctx, sfid, store, (12,))
-        require(str(inbound['productPurchaseId']) == pid and inbound['confirmed'] == 1
-                and str(inbound['stockFlowExt']['supplierUid']) == supplier
-                and not inbound.get('prevStockFlowId'), 'RECEIPT_LINK')
-        verify_items(inbound, products, incoming, supplier)
-        sn = check_stock(ctx, products, incoming, 1, inbound, supplier=supplier)
         return dict(report(after), inboundId=sfid, flowNumber=sn)
 
     form = dict(productPurchaseId=pid, continueNotifyWhenPending=False, stockOrderJson=encode(body))
@@ -228,6 +236,7 @@ def purchase(ctx):
     fields = 'action store supplierUid purchaseId number'
     if ctx.action == 'purchase.receive':
         shape(job, fields + ' key lines reference', 'days allowSupplierFill')
+        return receive(ctx, store, supplier, identity(job['purchaseId']), string(job['number']))
     elif ctx.action == 'purchase.confirm':
         shape(job, fields + ' key', 'days remark')
     else:
@@ -235,4 +244,4 @@ def purchase(ctx):
     doc = purchase_detail(ctx, store, identity(job['purchaseId']), supplier, string(job['number']))
     if ctx.action == 'purchase.inspect':
         return report(doc)
-    return (confirm if ctx.action == 'purchase.confirm' else receive)(ctx, store, supplier, doc)
+    return confirm(ctx, store, supplier, doc)

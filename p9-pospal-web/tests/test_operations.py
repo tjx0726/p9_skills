@@ -1,18 +1,22 @@
 """No external connections. Exercise the runner across synthetic state transitions."""
 import contextlib
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from io import StringIO
 import json
 from pathlib import Path
 import re
 import sys
 import tempfile
+import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import operations
+import ops_catalog
 import ops_core
 import ops_members
 from operations_fixture import Server, STORES, CODE, UID, CATEGORY, SUPPLIER
@@ -102,14 +106,33 @@ class TestOperations(unittest.TestCase):
             self.do(dict(EDIT, key='wrong-edit', set=dict(stock=55)))
 
     def test_schedule_only(self):
-        self.assertEqual(self.do(PRICE)['state'], 'scheduled')
+        result = self.do(PRICE)
+        self.assertEqual(result['state'], 'scheduled')
+        self.assertEqual(result['executeAt'], PRICE['executeAt'] + ':00')
         self.assertEqual(len(self.server.writes), 1)
         rule = self.server.rules['401']
+        self.assertEqual(rule['executionTime'], result['serverExecuteAt'])
         self.assertEqual(rule['executionType'], '1')
         self.assertEqual(rule['assignUserIds'], ['20','30'])
         self.assertEqual(rule['products'][0]['presetPrice'], '22.00')
         self.assertEqual(rule['products'][0]['productCustomerPrices'][0]['price'], '21.00')
         self.assertEqual(self.server.products['20']['sellPrice'], 20)
+
+    def test_london_clock_at_execution_date(self):
+        with patch('ops_catalog.now', return_value=datetime(2026, 1, 1, tzinfo=ZoneInfo('Europe/London'))):
+            for local, expected in [('2026-12-21 12:00', '2026-12-21 20:00'),
+                                    ('2026-07-13 12:00', '2026-07-13 19:00'),
+                                    ('2026-12-21 17:00', '2026-12-22 01:00')]:
+                self.assertEqual(ops_catalog.schedule_times(local)[1].strftime('%Y-%m-%d %H:%M'), expected)
+            for local in ['2026-03-29 01:30', '2026-10-25 01:30']:
+                with self.assertRaisesRegex(QueryError, 'DST_TRANSITION'):
+                    ops_catalog.schedule_times(local)
+
+    def test_schedule_clock_drift_blocks_write(self):
+        with patch.object(self.server, 'get', return_value='var dbRule={"createdDatetime":"2001-01-01 10:00:00"}'):
+            with self.assertRaisesRegex(QueryError, 'SCHEDULE_CLOCK_MISMATCH'):
+                self.do(PRICE)
+        self.assertFalse(self.server.writes)
 
     def test_schedule_rejects_early_and_mismatched_prices(self):
         with self.assertRaisesRegex(QueryError, 'FUTURE_LOCAL_TIME'):
@@ -126,17 +149,86 @@ class TestOperations(unittest.TestCase):
         self.assertEqual(result['ruleId'], '401')
         self.assertEqual(len(self.server.writes), 1)
 
+    def test_inspect_requires_correct_time_execution_and_every_live_tier(self):
+        result = self.do(PRICE)
+        inspect = dict(PRICE, action='price.inspect', ruleId=result['ruleId'])
+        inspect['operationKey'] = inspect.pop('key')
+        self.assertFalse(self.do(inspect, False)['livePricesVerified'])
+        with self.assertRaisesRegex(QueryError, 'SCHEDULE_READBACK'):
+            self.do(dict(inspect, operationKey='another-key'), False)
+        self.server.rules['401']['state'] = 1
+        with self.assertRaisesRegex(QueryError, 'LIVE_TIER_CHANGED'):
+            self.do(inspect, False)
+        for store in ('20', '30'):
+            p = self.server.products[store]
+            p['sellPrice'] = 22
+            p['customerPrices'][0]['price'] = 21
+        self.assertTrue(self.do(inspect, False)['livePricesVerified'])
+        self.server.products['30']['sellPrice'] = 20
+        with self.assertRaisesRegex(QueryError, 'PRICE_CHANGED'):
+            self.do(inspect, False)
+        with self.assertRaisesRegex(QueryError, 'READ_ONLY_JOB'):
+            self.do(inspect, True)
+        self.assertEqual(len(self.server.writes), 1)
+
     def test_transfer_complete_source_and_destination_ledgers(self):
         self.assertIsNone(self.do(OUT)['inId'])
+        payload = json.loads(self.server.writes[-1][-1]['stockOrderJson'])
+        self.assertEqual(payload['items'][0]['ItemAmount'], '20.00')
         self.assertFalse(self.do(DISPATCH)['received'])
         self.assertEqual(self.server.products['30']['stock'], 10)
         self.assertTrue(self.do(ARRIVE)['received'])
-        self.assertEqual([w[0] for w in self.server.writes], ['20','20','30'])
+        self.assertEqual([w[0] for w in self.server.writes], ['10'] * 3)
         self.assertEqual(self.server.writes[-1][-1], dict(stockFlowId='102'))
         self.assertEqual([self.server.products[k]['stock'] for k in STORES.values()], [10,8,12])
         self.assertTrue(self.do(dict(MOVE, action='transfer.inspect', outId='101'), False)['received'])
         with self.assertRaisesRegex(QueryError, 'INBOUND_IDENTITY'):
             self.do(dict(ARRIVE, key='second-receive'))
+
+    def test_transfer_batch_reuses_one_login_and_rejects_replay(self):
+        with operations.OperationBatch(self.project) as batch:
+            for stage in (OUT, DISPATCH, ARRIVE):
+                self.assertTrue(batch.run(stage, apply=True)['results'][0]['verified'])
+            with self.assertRaisesRegex(QueryError, 'JOURNAL_EXISTS'):
+                batch.run(ARRIVE, apply=True)
+        self.assertEqual(self.server.logins, [('10', 'master')])
+        self.assertEqual([w[0] for w in self.server.writes], ['10'] * 3)
+        with self.assertRaisesRegex(QueryError, 'BATCH_NOT_OPEN'):
+            batch.run(OUT)
+
+    def test_batch_stops_if_the_parent_loses_a_branch(self):
+        with operations.OperationBatch(self.project) as batch:
+            batch.run(OUT, apply=True)
+            with patch.object(batch.owner.read, 'parent_scope', return_value={'10', '20'}):
+                with self.assertRaisesRegex(QueryError, 'STORE_SCOPE'):
+                    batch.run(DISPATCH, apply=True)
+        self.assertEqual(len(self.server.writes), 1)
+        self.assertEqual(self.server.logins, [('10', 'master')])
+
+    def test_new_transfer_has_no_prior_document_and_preserves_zero_amount(self):
+        save = self.server.save
+
+        def check(actor, action, form):
+            order = json.loads(form['stockOrderJson'])
+            self.assertEqual(actor, '10')
+            self.assertEqual((order['fromUserId'], order['toUserId']), ('20', '30'))
+            self.assertEqual((order['stockflowTypeNumber'], order['needCorfirm']), ('13', '1'))
+            self.assertEqual(form['sceneId'], '')
+            self.assertIs(form['updateOriginalStockFlowId'], True)
+            self.assertNotIn('originalStockFlowId', order)
+            self.assertIs(form['checkSpecifiedRationPrice'], True)
+            line = order['items'][0]
+            self.assertEqual(line['ItemAmount'], '0.00')
+            self.assertIs(line['missingSpecifiedRationPrice'], False)
+            result = save(actor, action, form)
+            self.server.documents['101']['stockFlowItems'][0]['amount'] = 0
+            return result
+
+        self.server.save = check
+        result = self.do(dict(OUT, lines=[dict(LINE, quantity=1, cost='0.00')]))
+        self.assertTrue(result['verified'])
+        self.assertFalse(result['dispatched'])
+        self.assertEqual(len(self.server.writes), 1)
 
     def test_transfer_wrong_id_or_unrelated_purchase(self):
         self.do(OUT)
@@ -276,9 +368,10 @@ class TestOperations(unittest.TestCase):
             self.do(dict(DELETE, uid='907'))
         with self.assertRaisesRegex(QueryError, 'DELETE_REVIEW'):
             self.do(dict(DELETE, review=dict(DELETE['review'], historyChecked=False)))
-        self.server.cards[CARD['number']]['point'] = 1
-        with self.assertRaisesRegex(QueryError, 'MEMBER_RIGHTS'):
-            self.do(DELETE)
+        for field in ('point', 'couponCodeNum', 'passProductNum', 'shoppingCardNum', 'PrivilegeCardNum'):
+            with patch.dict(self.server.cards[CARD['number']], {field: 1}):
+                with self.assertRaisesRegex(QueryError, 'MEMBER_RIGHTS'):
+                    self.do(DELETE)
         self.assertEqual(len(self.server.writes), 2)
 
     def test_private_output_and_sanitized_errors(self):
@@ -311,6 +404,44 @@ class TestOperations(unittest.TestCase):
 
 
 class TestTransport(unittest.TestCase):
+    def test_independent_reads_overlap_and_cannot_submit(self):
+        parent = ops_core.OperationsSession('https://demo.pospal.cn', '10')
+        self.addCleanup(parent.close)
+        parent.visible_stores = frozenset(STORES.values())
+        ctx = SimpleNamespace(read=parent, job={}, key='read-test', parent='10')
+        sync = threading.Barrier(2, timeout=3)
+
+        def worker(view):
+            self.assertIsNot(view.read, parent)
+            self.assertFalse(hasattr(view, 'write'))
+            with self.assertRaisesRegex(QueryError, 'READ_ONLY_ROUTE'):
+                view.read.request('/account/SignIn', {})
+            for route in ops_core.WRITES.values():
+                with self.assertRaisesRegex(QueryError, 'READ_ONLY_ROUTE'):
+                    view.read.request(route, {})
+            with self.assertRaisesRegex(QueryError, 'STORE_SCOPE'):
+                view.read.post('/StockFlow/LoadStockFlowSummary', {'userId': '40'})
+            sync.wait()
+            return 2
+
+        def first(owner):
+            sync.wait()
+            return 1
+
+        self.assertEqual(ops_core.independent(ctx, first, worker), [1, 2])
+        self.assertEqual(len(parent._idle), 1)
+
+    def test_shared_status_results_read_once_and_reject_uid_drift(self):
+        server = Server()
+        context = SimpleNamespace(read=server.connect('', '10', True))
+        seed = dict(id=TARGET['id'], uid=TARGET['uid'])
+        with patch.object(ops_catalog, 'barcode_seeds', side_effect=[[seed], [seed]]):
+            self.assertEqual(len(ops_catalog.lookup_exact(context, '20', CODE)), 1)
+        self.assertEqual(len(server.calls), 1)
+        with patch.object(ops_catalog, 'barcode_seeds', side_effect=[[seed], [dict(seed, uid='502')]]):
+            with self.assertRaisesRegex(QueryError, 'PRODUCT_IDENTITY'):
+                ops_catalog.lookup_exact(context, '20', CODE)
+
     def test_product_read_connections_are_scoped_and_keep_order(self):
         parent = ops_core.OperationsSession('https://demo.pospal.cn', '10')
         parent.visible_stores = frozenset(STORES.values())

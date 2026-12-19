@@ -153,6 +153,11 @@ execute it live. Preserve the same once-only and uncertain-outcome rules as abov
 
 ## Two-store transfer
 
+P9 uses **one London owner session** for all three authorized stages, including
+both branch confirmations. CW and RR/Bow are document and inventory scopes.
+Keep London as the actor. Bind the same chain of business and numeric IDs across
+all steps. Stop on a scope or permission failure.
+
 1. Confirm source and destination separately, including their live roles, exact SKU
    mapping, units, transfer quantity, valuation basis and available stock. Capture both
    baselines. Name matching alone does not establish cross-store SKU identity.
@@ -160,7 +165,7 @@ execute it live. Preserve the same once-only and uncertain-outcome rules as abov
    `/StockFlow/LoadUserProcessSetting` used `processType=5`. `ConfirmStockOut` and
    `ConfirmStockIn` influenced whether submission, dispatch and receipt were separate.
    An empty workflow object is not proof that all approvals are disabled.
-3. In the source context submit the established `/StockFlow/CreateStockFlowOut`
+3. From London submit the established `/StockFlow/CreateStockFlowOut`
    form once. Independently query it, check
    the exact destination/lines and distinguish the outward numeric ID, inward numeric
    ID, business UID, displayed document number and any merged display ID.
@@ -169,28 +174,58 @@ execute it live. Preserve the same once-only and uncertain-outcome rules as abov
    combines submit/dispatch, use that branch once; observe an unestablished combined
    branch with tier 2 / tier 3 rather than guessing its request.
    Reread the source state and the generated destination inbound record.
-5. In the destination session/store query that exact inbound record and use
+5. Using London, check the destination store on that exact inbound record and use
    `/StockFlow/ConfirmStockFlowIn` when required. Do not use the outward ID in an inward-confirm request. If the role
    can dispatch but cannot receive, report the dispatched/pending-receipt state.
 6. Independently request both records and fresh source/destination stock and movement ledgers.
    Expected movement in equivalent base units is source `-q`, destination `+q`.
    Explain pending/in-transit stock from the actual state instead of forcing balance.
 
-Historical browser submissions captured the three request contracts, with dual-store
-record/inventory reconciliation. They were not an independent HTTP transport trial;
-the established same-origin contracts can nevertheless use the current request
-channel first. The chain is `/StockFlow/CreateStockFlowOut`, then
-`/StockFlow/ConfirmStockFlowOutAndCreateStockFlowIn` (`stockFlowOutId`), then
-`/StockFlow/ConfirmStockFlowIn` (the **inbound** `stockFlowId`).
-`/StockFlow/LoadStockFlow` provided independently reopened display detail;
-`/Inventory/LoadStockChangeHistory` provided movements. Match the current serializer
-and workflow instead of constructing a request from these path names alone. Creation
-used form `stockOrderJson` plus `updateOriginalStockFlowId=true`; the JSON carried
-source/destination IDs, `stockflowTypeNumber="13"`, line `barcode/quantity/buyPrice`,
-valuation/workflow fields and its unique business UID. Preserve actual `needCorfirm`
-and process settings; do not force confirmation off to simplify a transfer.
+### Verified new transfer format
 
-The 2026-12-19 read-only check also found a type-13 outward linked to a type-12
+The P9 live HTTP test on 2026-12-19 created, dispatched and received a new
+unlinked type-13 transfer using only London. This example reproduces the
+serializer in [ops_transfer.py](../scripts/ops_transfer.py) with synthetic values.
+Use the current form's fresh `stockFlowUid`, source and destination selectors
+and submit-only control. Check both workflow flags are 1. Never hardcode a
+real UID or force combined-workflow stores into this branch.
+
+1. POST `/StockFlow/CreateStockFlowOut` as `application/x-www-form-urlencoded`.
+   The four outer fields are `stockOrderJson` (the JSON below encoded as a
+   string), `updateOriginalStockFlowId=true`, `checkSpecifiedRationPrice=true`
+   and `sceneId=` (empty). Preserve the spelling `needCorfirm`.
+
+```json
+{
+  "id": 0, "uid": "902", "fromUserId": "20", "toUserId": "30",
+  "stockflowTypeNumber": "13", "needCorfirm": "1", "rationPriceType": "5",
+  "remarks": "MOVE-DEMO-01 [demo-move-01]", "ProductAreaUid": null,
+  "CreatedDateTime": null, "SFTagMappingList": [],
+  "items": [{
+    "barcode": "000101", "quantity": "1", "buyPrice": "0.00",
+    "ItemAmount": "0.00", "missingSpecifiedRationPrice": false,
+    "productUnitExchange": null, "productBatchDropItems": [], "remark": ""
+  }]
+}
+```
+
+   For this new, unlinked document omit `originalStockFlowId` entirely. Set
+   `ItemAmount` to quantity × cost using decimal half-up rounding to two
+   places, including zero. Preserve `missingSpecifiedRationPrice=false` for the
+   supported last-cost (`"5"`) and average-cost (`"2"`) paths. The live test
+   used last cost. The changes were validated together. A single cause for the
+   old rejection has not been isolated.
+
+2. Read back the outward row by unique key and UID. POST
+   `/StockFlow/ConfirmStockFlowOutAndCreateStockFlowIn` with
+   `stockFlowOutId=<outward numeric id>` exactly once when authorized.
+3. Follow the linked inward ID. For an authorized confirmed receipt POST
+   `/StockFlow/ConfirmStockFlowIn` with `stockFlowId=<inward numeric id>`.
+   Do not substitute the business UID, the merged display number or the outward ID.
+
+Reopen both documents with `/StockFlow/LoadStockFlowJson` and reconcile
+`/Inventory/LoadStockChangeHistory` and actual stock after confirmation.
+The test found a type-13 outward linked to a type-12
 inbound. Match `nextStockFlowId`, `prevStockFlowId`, both stores, document numbers
 and line identities. A type-12 row alone cannot distinguish this from procurement.
 The observed movement ledger used the displayed 货流单号 as `linkKey` and a positive

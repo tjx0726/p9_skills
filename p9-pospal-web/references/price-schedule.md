@@ -1,6 +1,9 @@
 # Immediate retail and member price schedules
 
 For a future execution time use the separate [scheduled job](operations.md).
+That runner accepts London time, checks the scheduler clock and converts the
+target date before saving. Use its read-only `price.inspect` for the later
+rule, retail and member-price check. Do not send a scheduled rule to Batch.
 The immediate helper below can execute the new rule.
 
 Use this contract for an authorized immediate adjustment to existing products and

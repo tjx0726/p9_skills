@@ -4,7 +4,8 @@ from html import escape
 import json
 from pathlib import Path
 
-from ops_core import encode
+from zoneinfo import ZoneInfo
+from ops_core import encode, now
 from ops_members import PATTERN
 
 STORES = {'london': '10', 'cw': '20', 'bow': '30'}
@@ -84,6 +85,9 @@ class Server:
 
     def get(self, route):
         stores = encode([dict(value=v) for v in STORES.values()])
+        if route == '/Product/ProductPriceScheduleOrder':
+            stamp = now().astimezone(ZoneInfo('Asia/Shanghai')).strftime('%Y-%m-%d %H:%M:%S')
+            return 'var dbRule=' + encode(dict(createdDatetime=stamp))
         if route == '/ProductPurchase/AddNewProductPurchase':
             cfg = encode(dict(IsAudit=False, hasTax=False, IsChainStoreSupply=False, CanAuditProductPurchase=True,
                               ProductPurchaseOrderAuditEnabled=True, ForceLimitSupplierProduct=False,
@@ -212,7 +216,8 @@ class Server:
             self.rules['401'] = rule
             return dict(ruleId='401')
         if action == 'transfer.create':
-            self.new_flow('101', actor, 13, json.loads(form['stockOrderJson']))
+            body = json.loads(form['stockOrderJson'])
+            self.new_flow('101', body['fromUserId'], 13, body)
         elif action == 'transfer.dispatch':
             out = self.documents[form['stockFlowOutId']]
             self.move(out, -1)

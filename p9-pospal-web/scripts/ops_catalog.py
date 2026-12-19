@@ -2,10 +2,12 @@
 from datetime import datetime, timedelta
 from html import unescape
 import urllib.parse
+from zoneinfo import ZoneInfo
 
-from ops_core import Form, decimal, encode, identity, now, product_reads, shape, single, string
+from ops_core import Form, decimal, encode, identity, independent, now, product_reads, shape, single, string, variable
 from price_schedule import money, require, save_form
-from product_variants import find_exact, member_prices, positive, read_product, writable_product
+from product_variants import (barcode_seeds, exact_matches, find_exact, member_prices, positive, read_product,
+                              writable_product)
 
 
 def product(api, store, ref):
@@ -18,12 +20,23 @@ def product(api, store, ref):
         dto = read_product(api, seed)
     else:
         dto = single(find_exact(api, store, code), 'PRODUCT_MATCH')
+    return checked_product(dto, store, code)
+
+
+def checked_product(dto, store, code):
     p = dto['product']
     require(str(p['userId']) == store and p['barcode'] == code and p['enable'] == 1, 'PRODUCT_IDENTITY')
     require(not any(p.get(k) for k in ('IsBigProduct', 'IsCaseItemProduct', 'enableBatch', 'enableSN',
             'ignoreStock', 'noStock', 'isEnableVirtualStock')) and
             str(p.get('StockProductUid', p['uid'])) == str(p['uid']), 'SPECIAL_STOCK_UNIT')
     return p
+
+
+def lookup_exact(ctx, store, code):
+    """Read both status pages concurrently and resolve overlapping IDs only once."""
+    groups = independent(ctx, lambda c: barcode_seeds(c.read, store, code, 1),
+                         lambda c: barcode_seeds(c.read, store, code, 0))
+    return exact_matches(ctx.read, store, code, groups)
 
 
 def seed(p):
@@ -141,14 +154,21 @@ def catalog(ctx):
         form = dict(productJson=encode(out))
 
     def verify(reply):
-        p = product(ctx.read, store, {'barcode': out['barcode']})
+        if action == 'product.update':
+            p = product(ctx.read, store, job['target'])
+        else:
+            dto = single(lookup_exact(ctx, store, out['barcode']), 'PRODUCT_MATCH')
+            p = checked_product(dto, store, out['barcode'])
         if action in ('product.copy', 'product.update'):
             require(str(p['uid']) == str(original['uid']), 'PRODUCT_UID')
         if reply.get('productUid'):
             require(str(p['uid']) == str(reply['productUid']), 'PRODUCT_UID')
         check_product(p, {**out, 'userId': store})
-        for code in job.get('set', {}).get('addAliases', []):
-            match = single(find_exact(ctx.read, store, code), 'ALIAS_READBACK')
+        tasks = [(store, code) for code in job.get('set', {}).get('addAliases', [])]
+        matches = ([lookup_exact(ctx, store, tasks[0][1])] if len(tasks) == 1 else
+                   product_reads(ctx.read, tasks, find_exact))
+        for hits in matches:
+            match = single(hits, 'ALIAS_READBACK')
             require(str(match['product']['uid']) == str(p['uid']), 'ALIAS_READBACK')
         return dict(report, id=positive(p['id']), uid=positive(p['uid']))
 
@@ -172,8 +192,29 @@ def price_row(p, line):
     return row
 
 
+SCHEDULE_ZONE = ZoneInfo('Asia/Shanghai')
+
+
+def schedule_clock(ctx):
+    """Check the price form's own clock. This zone is specific to the P9 scheduler."""
+    start = now().timestamp()
+    page = ctx.read.request('/Product/ProductPriceScheduleOrder')
+    stamp = variable(page, 'dbRule')['createdDatetime']
+    server = datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S').replace(tzinfo=SCHEDULE_ZONE)
+    require(start - 60 <= server.timestamp() <= now().timestamp() + 60, 'SCHEDULE_CLOCK_MISMATCH')
+    return server
+
+
+def schedule_times(value, *, future=True):
+    wall = datetime.strptime(value, '%Y-%m-%d %H:%M')
+    london = wall.replace(tzinfo=ZoneInfo('Europe/London'))
+    require(london.utcoffset() == london.replace(fold=1).utcoffset(), 'DST_TRANSITION')
+    require(not future or london > now(), 'FUTURE_LOCAL_TIME_REQUIRED')
+    return london, london.astimezone(SCHEDULE_ZONE)
+
+
 def schedule_list(ctx, instant):
-    for when in {now().date(), instant.date()}:
+    for when in {now().astimezone(SCHEDULE_ZONE).date(), instant.date()}:
         listing = ctx.read.post('/Product/LoadProductPriceScheduleList', dict(
             userId=ctx.parent, beginDatetime=str(when - timedelta(days=2)) + ' 00:00:00',
             endDatetime=str(when + timedelta(days=2)) + ' 23:59:59', keyword=''))
@@ -181,16 +222,32 @@ def schedule_list(ctx, instant):
         yield listing['view']
 
 
+def verify_schedule(saved, rid, parent, stores, when, key, discounts):
+    require(positive(saved['id']) == rid and positive(saved['userId']) == parent
+            and sorted(map(positive, saved['assignUserIds'])) == sorted(stores)
+            and saved['state'] in (0, 1) and str(saved['executionType']) == '1'
+            and saved['executionTime'] == when and '[' + key + ']' in saved['remark'],
+            'SCHEDULE_READBACK')
+    rows = saved['products']
+    require(len(rows) == len(discounts), 'PRICE_COUNT')
+    for d in discounts:
+        r = single([r for r in rows if str(r['productTxtUid']) == d['productUid']], 'PRICE_UID')
+        require(money(r['presetPrice']) == d['presetPrice'] and
+                sorted((positive(t['customerCategoryTxtUid']), money(t['price'])) for t in r['productCustomerPrices'])
+                == sorted((t['customerCategoryUid'], t['price']) for t in d['productCustomerPrices']), 'PRICE_VALUE')
+
+
 def price(ctx):
     job = ctx.job
-    shape(job, 'action key stores lines executeAt', 'remark')
+    inspect = ctx.action == 'price.inspect'
+    shape(job, 'action stores lines executeAt ' + ('operationKey ruleId' if inspect else 'key'), 'remark')
+    if inspect:
+        rid = identity(job['ruleId'])
+        key = string(job['operationKey'], 64)
     require(isinstance(job['stores'], list) and job['stores'], 'STORES')
     stores = [ctx.store(s) for s in job['stores']]
     require(len(set(stores)) == len(stores), 'STORE_SCOPE')
-    instant = datetime.strptime(job['executeAt'], '%Y-%m-%d %H:%M')
-    require(instant > now().replace(tzinfo=None), 'FUTURE_LOCAL_TIME_REQUIRED')
-    require(instant.replace(tzinfo=now().tzinfo, fold=0).utcoffset() ==
-            instant.replace(tzinfo=now().tzinfo, fold=1).utcoffset(), 'DST_TRANSITION')
+    local, instant = schedule_times(job['executeAt'], future=not inspect)
     require(isinstance(job['lines'], list) and 0 < len(job['lines']) <= 100, 'LINE_COUNT')
     discounts, tasks = [], []
     for line in job['lines']:
@@ -201,9 +258,22 @@ def price(ctx):
             ref = refs.get(alias, {})
             shape(ref, '', 'id uid')
             tasks.append((store, dict(ref, barcode=line['barcode'])))
-    before = product_reads(ctx.read, tasks, product)
+    if inspect:
+        saved = ctx.read.post('/Product/FindProductPriceSchedule', {'ruleId': rid})['rule']
+        before = product_reads(ctx.read, tasks, product)
+    else:
+        before, server = independent(ctx, lambda c: product_reads(c.read, tasks, product), schedule_clock)
+        require(instant > server, 'FUTURE_LOCAL_TIME_REQUIRED')
     for n, line in enumerate(job['lines']):
         entries = before[n*len(stores):(n+1)*len(stores)]
+        if inspect and saved.get('state') == 1:
+            # Compare every live store and every existing tier with the saved target.
+            expected = line.get('tiers', {})
+            require(isinstance(expected, dict), 'MISSING_TIER')
+            for p in entries:
+                tiers = {t['categoryUid']: money(t['price']) for t in member_prices(p['customerPrices'])}
+                require(all(tiers.get(k) == money(v) for k, v in expected.items()), 'LIVE_TIER_CHANGED')
+            line = dict(line, old=line['price'])
         current = [price_row(p, line) for p in entries]
         require(all(row == current[0] for row in current), 'DIFFERENT_STORE_PRICES')
         discounts.append(current[0])
@@ -212,7 +282,12 @@ def price(ctx):
                 executionTime=instant.strftime('%Y-%m-%d %H:%M:00'),
                 remark=(string(job.get('remark', ''), 120, True) + ' [' + ctx.key + ']').strip())
     plan = dict(rule=rule, productDiscounts=discounts)
-    report = dict(stores=job['stores'], lines=len(discounts), executeAt=rule['executionTime'])
+    report = dict(stores=job['stores'], lines=len(discounts), executeAt=local.strftime('%Y-%m-%d %H:%M:00'),
+                  timeZone='Europe/London', serverExecuteAt=rule['executionTime'], serverZone=SCHEDULE_ZONE.key)
+    if inspect:
+        verify_schedule(saved, rid, ctx.parent, stores, rule['executionTime'], key, discounts)
+        return dict(report, ruleId=rid, state='executed' if saved['state'] == 1 else 'scheduled',
+                    livePricesVerified=saved['state'] == 1)
     if not ctx.apply:
         return report
     for html in schedule_list(ctx, instant):
@@ -226,18 +301,8 @@ def price(ctx):
                        if 'data' in a and any('[' + ctx.key + ']' in cell for cell in cells)}
             rid = positive(single(list(matches), 'UNRESOLVED_SCHEDULE'))
         saved = ctx.read.post('/Product/FindProductPriceSchedule', {'ruleId': rid})['rule']
-        require(positive(saved['id']) == rid and positive(saved['userId']) == ctx.parent
-                and sorted(map(positive, saved['assignUserIds'])) == sorted(stores)
-                and saved['state'] == 0 and str(saved['executionType']) == '1'
-                and saved['executionTime'] == rule['executionTime'] and ctx.key in saved['remark'],
-                'SCHEDULE_READBACK')
-        rows = saved['products']
-        require(len(rows) == len(discounts), 'PRICE_COUNT')
-        for d in discounts:
-            r = single([r for r in rows if str(r['productTxtUid']) == d['productUid']], 'PRICE_UID')
-            require(money(r['presetPrice']) == d['presetPrice'] and
-                    sorted((positive(t['customerCategoryTxtUid']), money(t['price'])) for t in r['productCustomerPrices'])
-                    == sorted((t['customerCategoryUid'], t['price']) for t in d['productCustomerPrices']), 'PRICE_VALUE')
+        verify_schedule(saved, rid, ctx.parent, stores, rule['executionTime'], ctx.key, discounts)
+        require(saved['state'] == 0, 'SCHEDULE_READBACK')
         after = product_reads(ctx.read, [(str(p['userId']), seed(p)) for p in before], product)
         for p, fresh in zip(before, after):
             require(all(fresh.get(k) == p.get(k) for k in ('sellPrice', 'sellPrice2', 'customerPrices',
@@ -245,5 +310,5 @@ def price(ctx):
         return dict(report, ruleId=rid, state='scheduled')
 
     fields = urllib.parse.parse_qsl(save_form(plan), keep_blank_values=True)
-    require(instant > now().replace(tzinfo=None), 'FUTURE_LOCAL_TIME_REQUIRED')
+    require(instant > now(), 'FUTURE_LOCAL_TIME_REQUIRED')
     return ctx.write(ctx.action, ctx.parent, fields, verify)

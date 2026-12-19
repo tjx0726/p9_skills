@@ -21,8 +21,10 @@ For an existing authorized employee session keep its approved adapter and scope.
 This CLI uses owner HTTP access. It reuses the same in-memory London connection for
 cross-store reads. It opens the scoped owner session for the actual write when required.
 Use a single array of homogeneous product jobs or member reads to share logins.
-Up to three read-only connections share London's in-memory session for independent
-SKU checks. No login or write route is exposed to those connections. Each
+For related actions in one process use `OperationBatch` as shown below.
+Bounded workers read independent documents, products and ledgers concurrently.
+Each worker has a separate socket and a copy of the approved login in memory.
+Workers cannot sign in or submit a write. Each
 write has its own stable `key`. On failure `failedIndex` is zero-based, earlier entries
 may have completed. Never retry the entire array.
 
@@ -68,16 +70,39 @@ verified contract.
 ## Scheduled price document · 创建预约调价单
 
 ```json
-{"action":"price.create","key":"demo-price-01","stores":["cw","bow"],"executeAt":"2030-02-09 17:00","lines":[{"barcode":"000101","old":"20.00","price":"21.00","tiers":{"600":"19.00"}}]}
+{"action":"price.create","key":"demo-price-01","stores":["cw","bow"],"executeAt":"2030-02-11 12:00","lines":[{"barcode":"000101","old":"20.00","price":"21.00","tiers":{"600":"19.00"}}]}
 ```
 
-This creates a **scheduled** rule. Obtain explicit agreement to the future London
-execution time and store scope. It must be in the future and unambiguous,
-with minute precision. Confirm that the tenant clock matches the intended wall time.
-Do not invent an execution time for a draft. No execution call is made. Saving the
-rule schedules a future price change. Verify saved state, assignments, prices, tiers,
-time and unchanged live prices. Recheck live products after execution before claiming
-the new prices are effective. For authorized immediate change use the existing
+Use **Europe/London** for `executeAt`, with minute precision. When timing is
+flexible, P9 normally chooses a closed Monday to allow for processing before Tuesday
+opening. Check exceptions to the closure. Honour a specified date and time.
+Do not invent an execution time for a draft.
+
+The P9 runner reads `dbRule.createdDatetime` from the fresh
+`/Product/ProductPriceScheduleOrder` form and checks it against Asia/Shanghai
+within 60 seconds of the request window. A mismatch stops submission. Convert
+the requested instant using the **target date's** time zones. London noon is
+20:00 server time in winter and 19:00 in summer. Check for date rollover.
+Ambiguous or nonexistent London times are rejected. Do not add a fixed offset,
+pre-convert the input, or apply this clock to unrelated documents.
+For an older unsent job where someone already entered the server wall time,
+restore the requested London time before previewing. If a key has a journal
+or a rule already exists, inspect that record instead of resubmitting it.
+
+Review `executeAt`, `timeZone`, `serverExecuteAt`, `serverZone` and store scope.
+Saving a scheduled rule never calls the immediate execution route. Verify the
+pending state and unchanged prices. The backend can process a schedule late.
+After the intended time, use the original lines, stores and London execution time
+with the returned `ruleId` and original key as `operationKey` for a read-only check.
+
+```json
+{"action":"price.inspect","operationKey":"demo-price-01","ruleId":"401","stores":["cw","bow"],"executeAt":"2030-02-11 12:00","lines":[{"barcode":"000101","old":"20.00","price":"21.00","tiers":{"600":"19.00"}}]}
+```
+
+Confirm `state=executed` and `livePricesVerified=true` before reporting success.
+If pending, check again before opening. If prices disagree, reconcile that rule
+and the exact products. Never create a replacement on delay alone.
+For authorized immediate change use the existing
 [immediate price workflow](price-schedule.md), which can execute the rule.
 
 `tiers` is optional. Omit it for retail only. Only existing, ordinary, salable
@@ -87,8 +112,9 @@ optional `refs` per line, e.g. `{"cw":{"id":"102","uid":"501"}}`, for faster loo
 
 ## Transfers · 调货
 
-Use [stock flow](stock-flow.md). For a three-stage workflow, submit, dispatch and
-receive separately. Define the stores and the *same exact reviewed lines* each time.
+Use [the verified form](stock-flow.md#two-store-transfer). Sign in once as London
+for creation, dispatch and receipt. Keep the source and destination store IDs on
+the documents. Define the stores and the *same exact reviewed lines* each time.
 Provide the authorized cost in the transfer unit, with the matching valuation basis
 (`last` for last purchase price, `average` for average). Never infer the valuation from retail.
 
@@ -110,6 +136,32 @@ previous/next IDs, same order number, both store IDs, UID, quantities and prices
 Check both stocks at each step and the movement ledger at each confirmation.
 Stop on combined workflow or unexpected state. Never force flags or compensate
 with a reverse transfer.
+
+### One login for related actions
+
+Each CLI process closes its session. For stages authorized together, import
+`operations` from the installed scripts folder in a single short-lived Python
+process. Pass validated private jobs and fresh results. This example assumes
+creation and dispatch are both approved. Only confirm an actual receipt when
+authorized. Keep the receipt job separate if the goods arrive later.
+
+```python
+from operations import OperationBatch
+
+with OperationBatch(project) as batch:
+    created = batch.run(create_job, apply=True)["results"][0]
+    links = {k: created[k] for k in ("outId", "outUid", "number")}
+    scope = {k: create_job[k] for k in ("source", "destination", "lines", "days") if k in create_job}
+    dispatch = dict(scope, **links, action="transfer.dispatch", key=dispatch_key)
+    sent = batch.run(dispatch, apply=True)["results"][0]
+    if receipt_authorized and physically_received:
+        receive = dict(scope, **links, action="transfer.receive", key=receipt_key, inId=sent["inId"])
+        received = batch.run(receive, apply=True)["results"][0]
+```
+
+Use distinct stable keys. The context rechecks the project map and parent scope
+between calls, submits sequentially and closes all sessions on exit. A failure
+ends the sequence. Reopen the records and journal before any further action.
 
 ## Purchases · 建单、确认、部分或全部进货
 

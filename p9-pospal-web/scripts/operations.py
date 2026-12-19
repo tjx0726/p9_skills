@@ -15,11 +15,40 @@ from price_schedule import require
 from query_products import PrivateArgumentParser, QueryError
 
 HANDLERS = {'product': catalog, 'price': price, 'member': member, 'transfer': transfer, 'purchase': purchase}
-ACTIONS = set(WRITES) | {'member.get', 'purchase.inspect', 'transfer.inspect'}
+ACTIONS = set(WRITES) | {'member.get', 'price.inspect', 'purchase.inspect', 'transfer.inspect'}
 BATCH = {'product.create', 'product.copy', 'product.update', 'member.get'}
 
 
+class OperationBatch:
+    """One project, one in-memory login per required actor. Each step stays explicit."""
+
+    def __init__(self, project):
+        self.project = Path(project).resolve()
+        self.owner = None
+        self.active = False
+
+    def __enter__(self):
+        require(not self.active, 'BATCH_ALREADY_OPEN')
+        self.active = True
+        return self
+
+    def __exit__(self, *exc):
+        self.active = False
+        if self.owner is not None:
+            self.owner.close()
+            self.owner = None
+
+    def run(self, job, apply=False):
+        require(self.active, 'BATCH_NOT_OPEN')
+        return _run(job, self, apply)
+
+
 def run(job, project, apply=False):
+    with OperationBatch(project) as batch:
+        return batch.run(job, apply)
+
+
+def _run(job, batch, apply):
     jobs = job if isinstance(job, list) else [job]
     require(0 < len(jobs) <= 100 and all(isinstance(j, dict) for j in jobs), 'JOB_COUNT')
     action = jobs[0].get('action')
@@ -27,23 +56,26 @@ def run(job, project, apply=False):
     require(len(jobs) == 1 or action in BATCH, 'SINGLE_JOB_REQUIRED')
     if action in WRITES:
         require(len({j['key'] for j in jobs}) == len(jobs), 'DUPLICATE_JOB_KEY')
-    contexts = [Context(j, project, apply) for j in jobs]
+    contexts = [Context(j, batch.project, apply) for j in jobs]
+    if batch.owner is None:
+        batch.owner = contexts[0]
+    owner = batch.owner
     results = []
-    try:
-        for index, ctx in enumerate(contexts):
-            require((ctx.origin, ctx.stores, ctx.block, ctx.parent) ==
-                    (contexts[0].origin, contexts[0].stores, contexts[0].block, contexts[0].parent), 'STORE_MAP')
-            ctx.sessions = contexts[0].sessions
-            try:
-                results.append(HANDLERS[action.split('.')[0]](ctx))
-            except Exception as exc:
-                error = QueryError(exc.code if isinstance(exc, QueryError) else 'INPUT_OR_RESPONSE_CONTRACT')
-                error.progress = dict(completed=index, failedIndex=index, submitted=ctx.log is not None,
-                                      recovery='read_only' if ctx.log else 'check_input_and_scope')
-                raise error from None
-        return dict(action=action, mode='apply' if apply else 'read_only', results=results)
-    finally:
-        contexts[0].close()
+    for index, ctx in enumerate(contexts):
+        require((ctx.origin, ctx.stores, ctx.block, ctx.parent) ==
+                (owner.origin, owner.stores, owner.block, owner.parent), 'STORE_MAP')
+        ctx.sessions = owner.sessions
+        try:
+            if index == 0 and ctx.parent in ctx.sessions:
+                ctx._verify(ctx.read)
+            results.append(HANDLERS[action.split('.')[0]](ctx))
+        except Exception as exc:
+            error = QueryError(exc.code if isinstance(exc, QueryError) else 'INPUT_OR_RESPONSE_CONTRACT')
+            error.progress = dict(completed=index, failedIndex=index, submitted=ctx.log is not None,
+                                  recovery='read_only' if ctx.log else 'check_input_and_scope')
+            raise error from None
+    return dict(action=action, mode='apply' if apply else 'read_only', results=results)
+
 
 
 def cli(argv=None):
