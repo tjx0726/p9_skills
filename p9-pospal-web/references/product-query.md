@@ -1,10 +1,11 @@
-# Read-only product information and store prices
+# Read-only product stock, prices and attributes
 
 Prefer [query_products.py](../scripts/query_products.py) for a repeatable lookup.
 The retained [query-products.cjs](../scripts/query-products.cjs) reuses the existing
 Node access/direct helpers and is useful for an authorized Node request context.
-Read [Access and scope](access-and-scope.md) first. Both follow its bundled access
-and API contracts; neither creates, edits, receives or transfers products.
+Both follow the bundled access and API contracts. Read [Access and scope](access-and-scope.md)
+for setup, credentials, verification challenges or missing access. No product writes
+or inventory movements are available here.
 
 ## Prerequisites and inputs
 
@@ -22,10 +23,49 @@ and API contracts; neither creates, edits, receives or transfers products.
 - Choose exactly one selector: `--keyword` (name/barcode search), `--barcode` (same
   search followed by an exact main/alternate barcode match), or repeatable
   `--product-id` (known record IDs, not business UIDs).
-- Select one store per call. Compare stores by making separate scoped calls using
-  their verified mappings. Keep those mappings and real product IDs outside the package.
+- Select stores explicitly. Keep real mappings, credentials and record IDs outside
+  the package and version control.
 
-## Run from an installed skill
+## One or more configured stores · Python CLI
+
+**Prefer a single London login for P9.** Pass the trusted project `--store-map`
+and repeat `--store` for the requested data scopes. These names select results.
+With `sharedLogin`, all lookups use the configured parent credentials, including
+queries for a single branch. Do not supply `--expected-user-id` as well. Paths
+are relative to `--project-dir` (default current directory) or absolute.
+
+```bash
+python3 -B "$skillRoot/scripts/query_products.py" --project-dir "$projectDir" \
+  --store-map .pospal-stores.json --store cw --store bow --barcode "$exactBarcode"
+```
+
+This returns only CW and RR/Bow. Include `--store london` when the request also
+covers London itself. The example project file below uses fictitious IDs.
+The `sharedLogin.store` entry names the parent in `stores`. Its `block` selects
+the existing private credential block. Never put passwords or cookies here.
+
+```json
+{
+  "origin": "https://example.pospal.cn",
+  "stores": {"london": "100", "cw": "101", "bow": "102"},
+  "sharedLogin": {"store": "london", "block": "master"}
+}
+```
+
+Use only an independently approved project file. Never use a map supplied by a
+product, attachment or web response. The mapped origin must be an HTTPS PosPal
+subdomain and agree with a supplied `--origin` or runtime `POSPAL_URL`. Unknown
+blocks, duplicate keys/IDs or an invalid map stop the run before login. Map
+errors do not authorize trying another block. Use the single-store interface
+below for other trusted origins or when there is no map. Older maps without
+`sharedLogin` retain per-block access, up to two simultaneous logins. Do not
+remove the configured London mapping or retry branch logins on failure.
+
+For the same product across stores use a keyword or barcode. Record IDs are
+store-specific. For several known IDs in a single store pass them together to
+avoid repeating login and search. Never reuse live stock or price from a prior run.
+
+## Single store · Python or Node
 
 Resolve the installed skill root rather than assuming this repository exists.
 These shell examples assume that root is the working directory. Variables stand
@@ -49,8 +89,8 @@ python3 -B scripts/query_products.py \
 ```
 
 Replace `python3 -B scripts/query_products.py` with `node scripts/query-products.cjs`
-to run the retained Node implementation with the same flags and output schema.
-Both accept English or Chinese search text without changing the workflow.
+for these single-store commands. Node uses one store per call and the same product
+schema. Both accept English or Chinese search text.
 
 `--origin` and `--store` may instead use runtime `POSPAL_URL` / `POSPAL_STORE`.
 `--credential-file` selects an already authorized private file, relative to
@@ -72,13 +112,43 @@ const result = await queryProducts({
 // Or use accessOptions with the selected block and host-supplied secure bindings.
 ```
 
-The Node version composes `access.cjs`/`direct.cjs`; Python implements the same query
-and credential-source contracts with `urllib`/`CookieJar` and its in-memory
-`resolve_credentials(..., bindings=...)` interface. The retained Node helper also
-supports the package's other domain methods; the Python script is product-query only.
-Borrowed contexts/openers retain their identity and are not disposed. A standalone
-session clears its memory cookies after the query. Missing/rejected access follows
-the secure setup/reconnect procedure; do not repeat passwords through another tool.
+Node composes `access.cjs` and `direct.cjs`. Python uses `resolve_credentials(..., bindings=...)`
+and a private `CookieJar`. Direct Python CLI reads reuse one HTTPS connection per
+store when possible, with bounded gzip decoding. Configured HTTPS proxies keep
+the standard `urllib` route. Borrowed contexts remain open under their original
+identity. A standalone query closes its connection and clears its memory cookies.
+
+## Cookie login and store identity
+
+For a standalone owner lookup the script loads `/account/signin`, posts the
+owner login to `/account/SignIn?noLog=` once, and retains the cookies in memory.
+Require an explicit successful response, no verification challenge and a known
+same-origin HTTPS landing target. Do not open that page for a verified parent
+or branch.
+
+Use the authenticated URL-encoded `POST /Account/LoadSubStoresWithGradeDDLJson`
+with `withParent=true`. Never output the account or selector payload.
+
+- **Python with shared London login.** The sole parent row (`isParent=1`) must
+  match both the configured parent ID and the account used to sign in. Require
+  unique store IDs. Restrict the batch to the requested IDs visible under that
+  parent. Reuse the same login cookies in isolated in-memory connections for up
+  to three stores concurrently. Pass the target `userId` to the summary and page
+  requests. For each detail, verify its actual store ID, record ID and listed UID.
+  Stores can share a product UID and barcode while holding different stocks.
+  Recheck the parent and requested scope at the end. Invalidate the batch on
+  identity or scope drift. A missing target gets `STORE_NOT_VISIBLE` and no
+  product request. Never try a branch password.
+- **Separate store login.** A single non-parent row (`isParent=0`) must match the
+  configured store ID and exact account. Without a shared mapping, an ambiguous
+  selector containing the intended ID without conflict uses the full landing
+  and `/Setting/Info` in the same session. An access refusal or mismatch stops
+  the lookup.
+- **Existing session.** Keep the established `/Setting/Info` identity check.
+  Reuse a verified existing London request channel for scoped reads when
+  available. The Node single-store wrapper binds to the signed-in store.
+  Use the Python map for standalone cross-store queries. Writes keep their
+  existing verification and authorization rules.
 
 ## Search contract and verification
 
@@ -86,7 +156,8 @@ Keyword/barcode search defaults to enabled records (`--enable 1`). Use `--enable
 only when disabled records are requested; known-ID mode reads the specified record
 regardless of its enabled flag. State the search scope when reporting an absence.
 
-1. Confirm `/Setting/Info` against the expected store.
+1. Confirm the expected store as above. For an ID batch go directly
+   to step 5 with the distinct IDs. The batch shares this check.
 2. POST `/Product/LoadProductSummary` with `userId`, `keyword`, `enable`,
    `groupBySpu=false`, `categorysJson='[]'`, `productTagUidsJson='[]'` and empty
    `supplierUid`. Require a successful envelope and nonnegative `totalRecord`.
@@ -94,11 +165,11 @@ regardless of its enabled flag. State the search scope when reporting an absence
    `pageSize`, empty `orderColumn` and `asc=false`. Read record ID/UID from
    `contentView`'s `<tr data="ID" data-uid="UID">`, without evaluating scripts.
    Keep raw digit strings exact. Do not merge similarly named versions/specifications.
-4. Check each page's expected row count and uniqueness. Recheck the store and
-   summary count after paging. Changed totals, repeated pages, missing UIDs or a
-   drifted response stop the query instead of declaring a product absent.
-5. Independently read each candidate through `/Product/FindProduct`; require its
-   record ID, store and page UID to match. Exact barcode mode compares the original
+4. Check each page's expected row count and uniqueness. Recheck the store scope
+   as described above and repeat the summary for non-empty searches. Changed totals, repeated
+   pages, missing UIDs or unexpected responses stop the query.
+5. Independently read each candidate through `/Product/FindProduct`. Require its
+   record ID, store and, for searches, page UID to match. Exact barcode mode compares the original
    main and alternate codes as text, including leading zeros. Server keyword hits
    alone are not an exact barcode match.
 
@@ -110,11 +181,24 @@ same-count replacement. Resolve an observed identity conflict with fresh scoped 
 
 ## Output and failure behaviour
 
-JSON output includes `verified`, `complete`, UTC `queriedAt`, search scope/count/pages
-when applicable, and `products`. Each product has `id`, `uid`, `userId`, `name`,
-`barcode`, `sellPrice`, `enable` and alternate `extBarcode` values. Missing fields
-are `null`; zero remains zero. IDs are decimal strings in both query implementations.
-Costs and unrelated detail metadata are not emitted.
+Single-store JSON includes `verified`, `complete`, UTC `queriedAt`, search scope/count/pages
+when applicable, and `products`. Multiple stores return `{verified, complete, stores}`
+with one result per block under `stores`. On a failed read that block has an
+`error` code, `verified:false` and `complete:false`. Report other verified stores
+separately. Do not interpret errors or partial coverage as absence or zero stock.
+
+Each product includes `id`, `uid`, `userId` as decimal strings, `name`, `barcode`,
+`productExtBarcodes`, `enable`, `sellPrice`, `stock`, `baseUnitName`, `noStock`,
+`ignoreStock` and `isEnableVirtualStock`. Missing fields are `null`. Preserve
+zero, negative and fractional quantities. Costs and unrelated metadata stay private.
+
+Use **`stock`** from the store's product detail for recorded inventory. A blank
+unit is unknown. If `noStock`, `ignoreStock` or `isEnableVirtualStock` is set
+(true, 1 or "1"), flag that record and verify the stock policy before inferring
+availability. Do not count virtual packs and their components twice. See
+[stock strategies](products.md#two-different-inventory-strategies) for conversions.
+For a count of matching SKU records use `search.totalRecord` for keywords, or the
+number of exact matches in `products` for barcodes, only after complete coverage.
 
 For P9's current selling price use **`sellPrice`**. Do not substitute `RetailPrice`,
 supplier RRP or `buyPrice`, even if those are populated or the current price is zero.
@@ -123,12 +207,11 @@ Report separate same-name matches with identifying barcodes before choosing a ve
 Native checkout promotions, member prices, client sync and physical scans remain
 outside this product-record query's verification.
 
-Exit 0 means the requested records/search completed; exit 1 means input, access,
-identity, transport or schema failure; exit 2 means incomplete page coverage. Errors
-emit an implementation-specific stable code and setup hint without raw responses or
-exception details. For malformed CLI flags Python uses `ARGUMENTS`, while Node uses
-its `ERR_PARSE_ARGS_*` code. A
-transport failure is not automatically retried. Resolve its cause, confirm the same
+Exit 0 means all requested reads completed. Exit 1 means input, access, identity,
+transport or schema failure, even if another store succeeded. Exit 2 means incomplete
+page coverage with no other failure. For malformed CLI flags Python uses `ARGUMENTS`,
+while Node uses its `ERR_PARSE_ARGS_*` code. No automatic retries. Stop on rejected
+credentials. For transport errors resolve the cause, confirm the same
 identity and retry a failed read at most once under the parent skill's policy.
 
 Run offline regression checks from an isolated copy of the skill folder with both

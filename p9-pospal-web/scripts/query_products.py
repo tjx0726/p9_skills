@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Read-only PosPal product queries; Python 3.10+, standard library only."""
+"""Read live PosPal sellPrice, stock, units, barcodes and status. Python 3.10+."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 from datetime import datetime, timezone
+import gzip
+import http.client
 import http.cookiejar
+import io
 import json
 import os
 from pathlib import Path
@@ -177,11 +182,48 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+MAX_BODY = 8 * 1024 * 1024
+
+
+class _QueryConnection:
+    """One sequential HTTPS connection for one private read-only query."""
+
+    def __init__(self, origin, jar):
+        self.origin, self.jar = origin, jar
+        self.connection = http.client.HTTPSConnection(urllib.parse.urlsplit(origin).netloc, timeout=25)
+
+    def open(self, request, timeout):
+        if not request.full_url.startswith(self.origin + "/"):
+            raise QueryError("ORIGIN")
+        request.add_header("Accept-Encoding", "gzip")
+        self.jar.add_cookie_header(request)
+        self.connection.request(request.method, request.selector, request.data, dict(request.header_items()))
+        response = self.connection.getresponse()
+        response.url = request.full_url  # HTTPConnection never follows a redirect.
+        self.jar.extract_cookies(response, request)
+        return response
+
+    def close(self):
+        self.connection.close()
+
+
+def _read_body(response):
+    body = response.read(MAX_BODY + 1)
+    if len(body) > MAX_BODY:
+        raise QueryError("RESPONSE_TOO_LARGE")
+    if response.headers.get("Content-Encoding", "").lower() == "gzip":
+        with gzip.GzipFile(fileobj=io.BytesIO(body)) as compressed:
+            body = compressed.read(MAX_BODY + 1)
+        if len(body) > MAX_BODY:
+            raise QueryError("RESPONSE_TOO_LARGE")
+    return body
+
+
 class Session:
     GET = {"/account/signin", "/Home", "/Dashboard", "/Dashboard/Retail", "/Setting/Info"}
     POST = {"/account/SignIn", "/Product/FindProduct", "/Product/LoadProductSummary", "/Product/LoadProductsByPage"}
 
-    def __init__(self, origin, expected_user_id, opener=None):
+    def __init__(self, origin, expected_user_id, opener=None, *, keep_alive=False):
         parsed = urllib.parse.urlsplit(origin)
         if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
                 or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
@@ -191,10 +233,18 @@ class Session:
         if isinstance(opener, urllib.request.OpenerDirector) and not any(isinstance(handler, NoRedirect) for handler in opener.handlers):
             raise QueryError("REQUEST_CONTEXT_REQUIRED")
         self.jar = None if opener is not None else http.cookiejar.CookieJar()
-        self.opener = opener if opener is not None else urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(self.jar))
+        if opener is None:
+            # Keep configured proxy handling and all non-query callers on urllib.
+            if keep_alive and not {"https", "all"}.intersection(urllib.request.getproxies()):
+                opener = _QueryConnection(self.origin, self.jar)
+            else:
+                opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(self.jar))
+        self.opener = opener
 
     def close(self):
         if self.jar is not None:
+            if isinstance(self.opener, _QueryConnection):
+                self.opener.close()
             self.jar.clear()
 
     def request(self, relative, form=None, landing_hops=0):
@@ -234,15 +284,14 @@ class Session:
                             or target.username or target.password or target.fragment
                             or target.path not in ("/Home", "/Dashboard", "/Dashboard/Retail")):
                         raise QueryError("LOGIN_DESTINATION")
+                    if isinstance(self.opener, _QueryConnection):
+                        _read_body(response)  # Drain before reusing the connection.
                     return self.request(destination, landing_hops=landing_hops - 1)
                 if status in (401, 403) or 300 <= status < 400:
                     raise QueryError("ACCESS_OR_SESSION")
                 if not 200 <= status < 300:
                     raise QueryError("HTTP_OUTCOME")
-                body = response.read(8 * 1024 * 1024 + 1)
-                if len(body) > 8 * 1024 * 1024:
-                    raise QueryError("RESPONSE_TOO_LARGE")
-                text = body.decode("utf-8-sig").strip()
+                text = _read_body(response).decode("utf-8-sig").strip()
         except QueryError:
             raise
         except Exception:
@@ -259,19 +308,23 @@ class Session:
             raise QueryError("BUSINESS_REJECTED")
         return value
 
-    def login(self, credentials):
+    def _login_destination(self, credentials):
         if credentials.get("mode") != "owner":
             raise QueryError("EMPLOYEE_REQUIRES_EXISTING_WEB_SESSION")
         self.request("/account/signin")
         answer = self.request("/account/SignIn?noLog=", {"userName": credentials["account"],
             "password": credentials["password"], "returnUrl": "", "screenSize": "1920*1080"})
-        if not isinstance(answer, dict) or answer.get("successed") is not True or not isinstance(answer.get("msg"), str):
+        if (not isinstance(answer, dict) or answer.get("successed") is not True
+                or answer.get("showVerification") or not isinstance(answer.get("msg"), str)):
             raise QueryError("LOGIN_NOT_COMPLETED")
         next_url = urllib.parse.urlsplit(urllib.parse.urljoin(self.origin, answer["msg"]))
         if (next_url.scheme != "https" or "https://" + next_url.netloc != self.origin or next_url.username
                 or next_url.password or next_url.fragment or "/signin" in next_url.path.lower()):
             raise QueryError("LOGIN_DESTINATION")
-        self.request(urllib.parse.urlunsplit(next_url), landing_hops=3)
+        return urllib.parse.urlunsplit(next_url)
+
+    def login(self, credentials):
+        self.request(self._login_destination(credentials), landing_hops=3)
 
     def confirm_store(self):
         html = self.request("/Setting/Info")
@@ -284,6 +337,9 @@ class Session:
 
     def read_product(self, product_id):
         self.confirm_store()
+        return self._read_product(product_id)
+
+    def _read_product(self, product_id):
         result = self.request("/Product/FindProduct", {"productId": product_id})
         product = result.get("product") if isinstance(result, dict) and result.get("successed") is True else None
         if not isinstance(product, dict):
@@ -332,25 +388,108 @@ class Session:
         return {"records": records, "totalRecord": total, "pages": pages, "complete": len(records) == total}
 
 
-def query_products(origin, expected_user_id, product_ids=(), keyword=None, barcode=None, enable="1", page_size=50,
-                   max_pages=20, credentials=None, opener=None):
+class _OwnerQuerySession(Session):
+    """Private product reads only. A verified branch can skip the dashboard and settings HTML."""
+
+    POST = Session.POST | {"/Account/LoadSubStoresWithGradeDDLJson"}
+
+    def login(self, credentials):
+        self._landing = self._login_destination(credentials)
+        if urllib.parse.urlsplit(self._landing).path not in ("/Home", "/Dashboard", "/Dashboard/Retail"):
+            raise QueryError("LOGIN_DESTINATION")
+        self._account = credentials["account"]
+
+    def _selector(self):
+        reply = self.request("/Account/LoadSubStoresWithGradeDDLJson", {"withParent": True})
+        rows = reply.get("stores") if isinstance(reply, dict) and reply.get("successed") is True else None
+        if not isinstance(rows, list) or not rows or not all(isinstance(row, dict) for row in rows):
+            raise QueryError("STORE_SELECTOR_CONTRACT")
+        return rows
+
+    def parent_scope(self, targets):
+        """Bind the signed-in parent and return only requested, visible store IDs."""
+        rows = self._selector()
+        by_id = {exact_id(row.get("id")): row for row in rows}
+        parents = [uid for uid, row in by_id.items() if row.get("isParent") == 1]
+        accounts = [uid for uid, row in by_id.items() if row.get("account") == self._account]
+        if (len(by_id) != len(rows) or parents != [self.user_id] or accounts != [self.user_id]
+                or any(type(row.get("isParent")) is not int or row["isParent"] not in (0, 1) for row in rows)):
+            raise QueryError("STORE_MISMATCH")
+        return frozenset(targets.values()).intersection(by_id)
+
+    def confirm_store(self):
+        if self._account is None:
+            return super().confirm_store()
+        rows = self._selector()
+        matches = [row for row in rows if exact_id(row.get("id")) == self.user_id]
+        if len(matches) != 1 or matches[0].get("account") not in (None, "", self._account):
+            raise QueryError("STORE_MISMATCH")
+        row = matches[0]
+        if (len(rows) == 1 and row.get("account") == self._account
+                and type(row.get("isParent")) is int and row["isParent"] == 0):
+            self._landing = None
+            return
+        if self._landing is None:
+            raise QueryError("STORE_MISMATCH")  # The scope changed after the first check.
+        # A parent or multi-store list only establishes visibility. Use the original
+        # identity check in the same session, without submitting credentials again.
+        self._account = None
+        self.request(self._landing, landing_hops=3)
+        super().confirm_store()
+
+
+class _ChainTarget(Session):
+    """One scoped reader. The parent session checks the live selector around the whole batch."""
+
+    def __init__(self, parent, target_id, visible):
+        if target_id not in visible:
+            raise QueryError("STORE_NOT_VISIBLE")
+        super().__init__(parent.origin, target_id, keep_alive=True)
+        self._visible = visible
+        # Separate connections and cookie jars let stores run concurrently without
+        # switching the parent account, reauthenticating or sharing a mutable socket.
+        for cookie in parent.jar:
+            self.jar.set_cookie(copy(cookie))
+
+    def confirm_store(self):
+        if self.user_id not in self._visible:
+            raise QueryError("STORE_NOT_VISIBLE")
+
+
+def _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages):
     if (not isinstance(product_ids, (list, tuple)) or sum((bool(product_ids), keyword is not None, barcode is not None)) != 1
             or any(value is not None and (not isinstance(value, str) or not value.strip()) for value in (keyword, barcode))):
         raise QueryError("PRODUCT_INPUT")
     ids = list(dict.fromkeys(exact_id(value) for value in product_ids))
     if enable not in ("0", "1") or type(page_size) is not int or page_size not in (10, 20, 50, 100) or type(max_pages) is not int or not 1 <= max_pages <= 100:
         raise QueryError("PRODUCT_SEARCH_INPUT")
+    return ids
+
+
+def query_products(origin, expected_user_id, product_ids=(), keyword=None, barcode=None, enable="1", page_size=50,
+                   max_pages=20, credentials=None, opener=None):
+    ids = _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages)
     if credentials is None and opener is None:
         raise QueryError("QUERY_SETUP_REQUIRED")
-    session = Session(origin, expected_user_id, opener)
+    session = (_OwnerQuerySession(origin, expected_user_id, keep_alive=True) if opener is None
+               else Session(origin, expected_user_id, opener))
+    return _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages)
+
+
+def _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages):
     try:
         if credentials is not None:
             session.login(credentials)
-        session.confirm_store()
-        search = {"records": [{"id": value} for value in ids], "complete": True} if ids else session.search(keyword if keyword is not None else barcode, enable, page_size, max_pages)
+        if ids:
+            session.confirm_store()
+            search = {"records": [{"id": value} for value in ids], "complete": True}
+        else:
+            # search() checks the target before and after paging.
+            search = session.search(keyword if keyword is not None else barcode, enable, page_size, max_pages)
         products = []
         for record in search["records"]:
-            product = session.read_product(record["id"])
+            # Each detail independently binds userId, record ID and the listed UID.
+            product = session._read_product(record["id"])
             if record.get("uid") and exact_id(product.get("uid")) != record["uid"]:
                 raise QueryError("PRODUCT_UID_MISMATCH")
             aliases = product.get("productExtBarcodes")
@@ -359,7 +498,9 @@ def query_products(origin, expected_user_id, product_ids=(), keyword=None, barco
             if barcode is not None:
                 if product.get("barcode") != barcode.strip() and not any(item.get("extBarcode") == barcode.strip() for item in (aliases or [])):
                     continue
-            row = {key: product.get(key) for key in ("id", "uid", "userId", "name", "barcode", "sellPrice", "enable")}
+            row = {key: product.get(key) for key in (
+                "id", "uid", "userId", "name", "barcode", "sellPrice", "enable",
+                "stock", "baseUnitName", "noStock", "ignoreStock", "isEnableVirtualStock")}
             for key in ("id", "uid", "userId"):
                 if row[key] is not None:
                     row[key] = exact_id(row[key])
@@ -375,28 +516,129 @@ def query_products(origin, expected_user_id, product_ids=(), keyword=None, barco
         session.close()
 
 
+def _store_results(targets, lookup, workers):
+    if len(targets) == 1:
+        return lookup(next(iter(targets)))
+
+    def independent_lookup(block):
+        try:
+            return lookup(block)
+        except QueryError as error:
+            return {"verified": False, "complete": False, "error": error.code}
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        stores = dict(zip(targets, pool.map(independent_lookup, targets)))
+    return {"verified": all(r["verified"] for r in stores.values()),
+            "complete": all(r["complete"] for r in stores.values()), "stores": stores}
+
+
+def query_chain(origin, parent_id, credentials, targets, product_ids=(), keyword=None, barcode=None,
+                enable="1", page_size=50, max_pages=20):
+    """One configured parent login for a read-only batch, even for a single branch."""
+    ids = _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages)
+    targets = {label: exact_id(uid) for label, uid in targets.items()}
+    if not targets or (ids and len(targets) > 1) or len(set(targets.values())) != len(targets):
+        raise QueryError("STORE_MAP")
+    parent = _OwnerQuerySession(origin, parent_id, keep_alive=True)
+    try:
+        parent.login(credentials)
+        visible = parent.parent_scope(targets)
+
+        def lookup(label):
+            reader = _ChainTarget(parent, targets[label], visible)
+            return _query_session(reader, None, ids, keyword, barcode, enable, page_size, max_pages)
+
+        result = _store_results(targets, lookup, workers=3)
+        if parent.parent_scope(targets) != visible:
+            raise QueryError("STORE_MISMATCH")
+        return result
+    finally:
+        parent.close()
+
+
 class PrivateArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         raise QueryError("ARGUMENTS")
 
 
+def _unique_keys(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise QueryError("STORE_MAP")
+    return obj
+
+
+def _store_config(path, blocks, origin=None):
+    """Keep the login identity separate from the explicitly requested stores."""
+    try:
+        config = json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_keys)
+    except (OSError, ValueError):
+        raise QueryError("STORE_MAP") from None
+    if not isinstance(config, dict) or set(config) - {"sharedLogin"} != {"origin", "stores"}:
+        raise QueryError("STORE_MAP")
+    tenant, stores = config["origin"], config["stores"]
+    if (not isinstance(tenant, str) or not re.fullmatch(r"https://[a-z0-9-]+\.pospal\.cn", tenant)
+            or (origin and origin.rstrip("/") != tenant)):
+        raise QueryError("ORIGIN")
+    if (not isinstance(stores, dict) or not blocks or len(blocks) != len(set(blocks))
+            or any(not block or block not in stores for block in blocks)
+            or any(not isinstance(v, str) or not re.fullmatch(r"[1-9][0-9]*", v) for v in stores.values())
+            or len(set(stores.values())) != len(stores)):
+        raise QueryError("STORE_MAP")
+    login = None
+    if "sharedLogin" in config:
+        owner = config["sharedLogin"]
+        if (not isinstance(owner, dict) or set(owner) != {"block", "store"}
+                or not isinstance(owner["block"], str) or not owner["block"].strip()
+                or not isinstance(owner["store"], str) or owner["store"] not in stores):
+            raise QueryError("STORE_MAP")
+        login = (owner["block"], stores[owner["store"]])
+    return tenant, {block: stores[block] for block in blocks}, login
+
+
+def mapped_targets(path, blocks, origin=None):
+    return _store_config(path, blocks, origin)[:2]
+
+
 def main(argv=None):
     parser = PrivateArgumentParser(description=__doc__)
-    for name in ("origin", "store", "expected-user-id", "project-dir", "credential-file", "keyword", "barcode"):
+    for name in ("origin", "expected-user-id", "project-dir", "credential-file", "keyword", "barcode"):
         parser.add_argument("--" + name)
+    parser.add_argument("--store", action="append", help="Target store. Repeat with --store-map to compare stores.")
+    parser.add_argument("--store-map", help="Trusted project JSON with origin, store IDs and optional sharedLogin.")
     parser.add_argument("--product-id", action="append", default=[])
     parser.add_argument("--enable", default="1")
     parser.add_argument("--page-size", type=int, default=50)
     parser.add_argument("--max-pages", type=int, default=20)
     args = parser.parse_args(argv)
     origin = args.origin or os.environ.get("POSPAL_URL")
-    block = args.store or os.environ.get("POSPAL_STORE")
-    if not origin or not block or not args.expected_user_id:
-        raise QueryError("QUERY_SETUP_REQUIRED")
-    credentials = resolve_credentials(block, args.project_dir or os.getcwd(), args.credential_file)
-    result = query_products(origin, args.expected_user_id, args.product_id, args.keyword, args.barcode,
-                            args.enable, args.page_size, args.max_pages, credentials=credentials)
+    blocks = args.store or [os.environ.get("POSPAL_STORE")]
+    project = Path(args.project_dir or os.getcwd())
+    login = None
+    if args.store_map:
+        if args.expected_user_id is not None or (len(blocks) > 1 and args.product_id):
+            raise QueryError("ARGUMENTS")
+        origin, targets, login = _store_config(project / args.store_map, blocks, origin)
+    else:
+        if not origin or len(blocks) != 1 or not blocks[0] or not args.expected_user_id:
+            raise QueryError("QUERY_SETUP_REQUIRED")
+        targets = {blocks[0]: args.expected_user_id}
+
+    def lookup(block):
+        credentials = resolve_credentials(block, project, args.credential_file)
+        return query_products(origin, targets[block], args.product_id, args.keyword, args.barcode,
+                              args.enable, args.page_size, args.max_pages, credentials=credentials)
+
+    if login is not None:
+        block, parent_id = login
+        credentials = resolve_credentials(block, project, args.credential_file)
+        result = query_chain(origin, parent_id, credentials, targets, args.product_id,
+                             args.keyword, args.barcode, args.enable, args.page_size, args.max_pages)
+    else:
+        result = _store_results(targets, lookup, workers=2)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if not result["verified"]:
+        return 1
     return 0 if result["complete"] else 2
 
 

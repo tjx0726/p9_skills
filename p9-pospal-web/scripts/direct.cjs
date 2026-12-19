@@ -139,6 +139,7 @@ function protectedCustomer(customer) {
 
 class DirectSession {
   #context; #origin; #userId; #owned; #busy = false; #writesBlocked = false;
+  #queryOwner;
   constructor(context, origin, userId, owned) {
     this.#context = context; this.#origin = origin; this.#userId = games.idString(userId); this.#owned = owned;
   }
@@ -183,23 +184,50 @@ class DirectSession {
     } finally { if (response?.dispose) await response.dispose().catch(() => {}); }
   }
 
-  async loginOwner(access) {
+  async loginOwner(access, branchLookup = false) {
     if (!this.#owned) throw failure('REUSE_EXISTING_IDENTITY');
     if (access.mode !== 'owner') throw failure('EMPLOYEE_REQUIRES_EXISTING_WEB_SESSION');
     await this.#send('/account/signin');
     const answer = await this.#send('/account/SignIn?noLog=', { method: 'POST', form: {
       userName: access.account, password: access.password, returnUrl: '', screenSize: '1920*1080',
     } });
-    if (answer.json?.successed !== true || typeof answer.json.msg !== 'string') throw failure('LOGIN_NOT_COMPLETED');
+    if (answer.json?.successed !== true || answer.json.showVerification || typeof answer.json.msg !== 'string')
+      throw failure('LOGIN_NOT_COMPLETED');
     let route;
     try {
       route = new URL(answer.json.msg, this.#origin);
-      if (route.origin !== this.#origin || route.username || route.password || /\/signin/i.test(route.pathname)) throw failure('LOGIN_DESTINATION');
+      if (route.origin !== this.#origin || route.username || route.password || route.hash || /\/signin/i.test(route.pathname)) throw failure('LOGIN_DESTINATION');
     } catch { throw failure('LOGIN_DESTINATION'); }
+    if (branchLookup) {
+      if (!['/Home', '/Dashboard', '/Dashboard/Retail'].includes(route.pathname)) throw failure('LOGIN_DESTINATION');
+      this.#queryOwner = { account: access.account, landing: route.pathname + route.search };
+      return;
+    }
     await this.#send(route.pathname + route.search, { landingHops: 3 });
   }
 
+  async #confirmBranch() {
+    const { account, landing } = this.#queryOwner;
+    const { json } = await this.#send('/Account/LoadSubStoresWithGradeDDLJson', {
+      method: 'POST', form: { withParent: true }, referer: '/Product/Manage' });
+    const rows = json?.stores;
+    if (json?.successed !== true || !Array.isArray(rows) || !rows.length || rows.some(r => !r || typeof r !== 'object'))
+      throw failure('STORE_SELECTOR_CONTRACT');
+    const matches = rows.filter(row => games.idString(row.id) === this.#userId);
+    if (matches.length !== 1 || ![undefined, null, '', account].includes(matches[0].account)) throw failure('STORE_MISMATCH');
+    if (rows.length === 1 && matches[0].account === account && matches[0].isParent === 0) {
+      this.#queryOwner.landing = null;
+      return true;
+    }
+    if (!landing) throw failure('STORE_MISMATCH');
+    // A chain selector alone does not identify the signed-in store.
+    this.#queryOwner = undefined;
+    await this.#send(landing, { landingHops: 3 });
+    return false;
+  }
+
   async confirmStore() {
+    if (this.#queryOwner && await this.#confirmBranch()) return { verified: true, userId: this.#userId };
     const response = await this.#send('/Setting/Info');
     const matches = [...responseHtml(response).matchAll(/\bvar\s+userId\s*=\s*['"](\d+)['"]/g)];
     if (matches.length !== 1 || matches[0][1] !== this.#userId) throw failure('STORE_MISMATCH');
@@ -208,11 +236,31 @@ class DirectSession {
 
   async readProduct(productId) {
     await this.confirmStore();
+    return this.#findProduct(productId);
+  }
+
+  async #findProduct(productId) {
     const result = await this.#send('/Product/FindProduct', { method: 'POST', form: { productId: games.idString(productId) } });
     if (result.json?.successed !== true || !result.json.product) throw failure('PRODUCT_CONTRACT');
     if (games.idString(result.json.product.userId) !== this.#userId) throw failure('PRODUCT_STORE_MISMATCH');
     if (games.idString(result.json.product.id) !== games.idString(productId)) throw failure('PRODUCT_ID_MISMATCH');
     return result.json.product;
+  }
+
+  async readProductBatch({ ids, ...filter }, visit) {
+    let search;
+    if (ids.length) {
+      await this.confirmStore();
+      search = { records: ids.map(id => ({ id })), complete: true };
+    } else {
+      search = await this.searchProducts(filter); // Confirms the store before and after paging.
+    }
+    for (const record of search.records) {
+      const product = await this.#findProduct(record.id);
+      if (record.uid && games.idString(product.uid) !== record.uid) throw failure('PRODUCT_UID_MISMATCH');
+      await visit(product);
+    }
+    return search;
   }
 
   async searchProducts({ keyword, enable = '1', pageSize = 50, maxPages = 20 }) {
@@ -319,7 +367,7 @@ class DirectSession {
   }
 }
 
-async function openSession({ origin, expectedUserId, requestContext, requestFactory, accessOptions } = {}) {
+async function connect({ origin, expectedUserId, requestContext, requestFactory, accessOptions } = {}, productQuery = false) {
   const trusted = trustedOrigin(origin);
   games.idString(expectedUserId);
   const owned = !requestContext;
@@ -334,8 +382,7 @@ async function openSession({ origin, expectedUserId, requestContext, requestFact
   if (typeof requestContext.fetch !== 'function') throw failure('REQUEST_CONTEXT_REQUIRED');
   const session = new DirectSession(requestContext, trusted, expectedUserId, owned);
   try {
-    if (owned) await session.loginOwner(access);
-    await session.confirmStore();
+    if (owned) await session.loginOwner(access, productQuery && requestFactory.supportsBranchLookup === true);
     return session;
   } catch (error) {
     if (owned) await session.close().catch(() => {});
@@ -343,5 +390,22 @@ async function openSession({ origin, expectedUserId, requestContext, requestFact
   }
 }
 
-module.exports = { openSession, formEncode, parseEnvelope, extractDefinitions, extractArchives,
+async function openSession(options) {
+  const session = await connect(options);
+  try {
+    await session.confirmStore();
+    return session;
+  } catch (error) {
+    await session.close().catch(() => {});
+    throw error;
+  }
+}
+
+async function queryProductDetails(options, filter, visit) {
+  const session = await connect(options, true);
+  try { return await session.readProductBatch(filter, visit); }
+  finally { await session.close(); }
+}
+
+module.exports = { openSession, queryProductDetails, formEncode, parseEnvelope, extractDefinitions, extractArchives,
   projectCustomer, verifyArchives };

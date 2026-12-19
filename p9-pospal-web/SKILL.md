@@ -5,11 +5,11 @@ description: >-
   higher-level P9 workflows and direct user tasks. Prefer verified business APIs,
   then a configured lightweight headless browser, then Tabbit control when needed.
   Load as a skill dependency when another workflow needs store and permission
-  checks, product information, zero-stock multi-spec creation and store copies,
+  checks, live product attributes and stock by store, zero-stock multi-spec creation and store copies,
   store prices and full-catalogue Normal price alignment,
   barcodes, purchasing and stock transfers, members and Games
   interests, price schedules, promotions, coupons and count cards
-  (底层技能、技能依赖、银豹网页后台、商品查询、多规格创建、门店售价、Normal会员价全量核对、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
+  (底层技能、银豹网页后台、London 总店、跨店查询、商品查询、查库存、商品数量、查价、门店售价、条码、多规格创建、Normal会员价全量核对、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
   Scope is the web back office; native checkout automation is separate.
 ---
 
@@ -23,8 +23,50 @@ request a business transaction. Accept English and Chinese; use the user's reque
 output language, otherwise the primary language of the request. Preserve identifiers,
 field names and menu labels. Use the same workflow in either language.
 
-For a request about P9's own product prices, read the scoped PosPal product's
-`sellPrice`. Supplier RRP and other retailers' prices answer a different request.
+## P9 read access · London 一次登录，按店查询
+
+**Use one London login for P9 reads.** P9's London head-office account can
+view information for London itself, Canary Wharf (CW) and Roman Road (RR/Bow).
+Reuse an authorized London session or sign in once with the configured London
+owner block (`master` in Store Operations). Query the requested stores through
+that session. Do not log into CW and Bow separately for a cross-store lookup.
+Respect any explicit account or session choice.
+
+Keep the **login identity** separate from the **data scope**. “Both shops” means
+CW and RR. Include London records only when requested. Use each module's
+store filter and verify the returned store or record ownership. If a view is
+account-only, access is denied or a store is missing, report that limitation.
+Read visibility gives no authority to write or to switch identities on failure.
+
+## Quick lookup · 查库存、售价、条码
+
+For a read-only product question, use one live query for all requested attributes.
+Reuse an available authorized request context via [Product query](references/product-query.md).
+Otherwise, with a trusted project `.pospal-stores.json` and configured owner access,
+run the [Python 3.10+ helper](scripts/query_products.py) directly from the project.
+This command uses the configured shared London login for both shops. For just
+one, keep only its `--store`. To include the head office add `--store london`.
+
+```bash
+python3 -B .agents/skills/p9-pospal-web/scripts/query_products.py \
+  --store-map .pospal-stores.json --store cw --store bow --keyword "$productName"
+```
+
+- Replace `--keyword "$productName"` with `--barcode "$code"` for an exact main or alternate barcode.
+  For known record IDs in **one** store, repeat `--product-id`. Use the installed
+  script path if different. The helper reuses the login cookies in memory,
+  queries stores concurrently and checks the parent, scope, paging and each
+  detail. It skips the dashboard and settings pages for verified London reads.
+  Do not add a separate login, browser, settings read or historical report search.
+- Check `verified` and `complete` per store. Use `sellPrice` for P9 retail and `stock`
+  for recorded inventory. Preserve zero. Treat missing values as unknown. Flag
+  untracked or virtual stock and keep same-name SKUs separate by barcode.
+  Report only requested attributes. Never use `totalRecord` as units on hand.
+  Name and barcode searches default to enabled records. Use `--enable 0` for disabled records.
+- For setup, unusual stock flags, partial results or errors, see
+  [Product query](references/product-query.md). Stop on rejected access or identity
+  mismatch. Never change accounts or replay a login to work around a failure.
+  For writes and other operations follow the workflow below.
 
 ## Reuse by higher-level skills
 
@@ -58,18 +100,14 @@ caller. A dependency does not extend the user's authorization or account permiss
   CloakBrowser or Playwright headless route; do not assume installation or claim speed
   measurements. Tier 3 applies only when the earlier tiers cannot complete that step,
   or the user explicitly chooses Tabbit. Load the chosen tool's installed guidance.
-- Settings, credential aliases, private local fallback and test authorization are in
-  [Access and scope](references/access-and-scope.md). Read it before the first login
-  or business operation. An existing valid session does not need a fresh password.
+- For setup and operations outside the configured quick lookup, first read
+  [Access and scope](references/access-and-scope.md) for credential aliases, private
+  local fallback and test authorization. Keep credentials and cookies private.
 - Existing Node helpers use Node.js 24+ standard library. The direct helper accepts an
   existing APIRequestContext or an installed Playwright 1.46+ `request.newContext()` factory;
   it never launches a browser. Another authorized in-memory HTTP/CookieJar transport
   may use the same contracts. See [Direct API](references/direct-api.md) for executable
   examples, encoding and independent readback. No persistent cookie export is needed.
-- For read-only product lookup by name, exact main/alternate barcode or record IDs,
-  use [Product query](references/product-query.md): prefer its Python 3.10+ standard-library
-  script, retaining the Node.js 24+ version for existing Node request contexts. Both
-  run without Playwright or a browser; existing sessions remain preferred.
 - For an authorized immediate retail/member adjustment, use
   [Price schedule](references/price-schedule.md): Python is the primary prepare/apply
   CLI; the retained Node module serves an existing authorized adapter. Match exact
@@ -89,7 +127,7 @@ caller. A dependency does not extend the user's authorization or account permiss
   from the operation and affected stores. Do not replay a completed adjustment when
   the current request is only to maintain or test the skill.
 
-## Workflow
+## Workflow for other operations
 
 1. **Establish context.** Apply Access and scope and Direct API. Reuse the current
    request session or establish the verified owner HTTP session. Independently query
@@ -105,7 +143,8 @@ caller. A dependency does not extend the user's authorization or account permiss
 
    | Requested work | Read |
    | --- | --- |
-   | Product lookup/edit/create, extra barcodes, multi-spec or unit conversions, assembly strategy | [Products](references/products.md) |
+   | Product price, stock and attribute lookup only | [Product query](references/product-query.md) |
+   | Product edit/create, extra barcodes, multi-spec or unit conversions, assembly strategy | [Products](references/products.md) |
    | Zero-stock variants in an existing group, selected-store copies and initial retail/member prices | [Product variants](references/product-variants.md) |
    | Purchase creation/confirmation, linked or independent receipt, two-store transfer | [Stock flow](references/stock-flow.md) |
    | Member lookup/create/edit/delete, custom fields or one Games interest | [Members and Games](references/members-and-games.md) |
@@ -165,8 +204,9 @@ the partial result and unresolved state if independent reconciliation is unavail
 - “Using the authorized PosPal session API, check this store's permissions and add an alternate
   barcode to the specified existing product without changing stock.”
 - “请在银豹网页后台核对指定门店的采购单，按本批实收数量入库并回查库存。”
-- “Check our current PosPal selling prices for this product in the two stores.”
-- “查一下我们银豹里这个商品的售价，按门店列出，保留同名商品的条码。”
+- “Check the stock and selling price of this product at both stores in PosPal.”
+- “查银豹里这个商品两店各有多少库存、卖多少钱，同名商品保留条码。”
+- “用 London 账号查总店、CW 和 RR 的库存，三处分别列出。”
 - “Create and execute one immediate price schedule for these exact products in the
   two stores, changing retail and the selected member tiers while preserving other prices.”
 - “把这几款指定商品在两店的售价及指定会员价调成同一个金额，开调价单并回查结果。”

@@ -15,6 +15,67 @@ Do not collapse these levels into “tested”. Upgrade evidence only after an a
 authorized run, and describe the result without secrets, real account values, member
 records, cookies, browser endpoints or historical production payloads.
 
+## London shared-login review (2026-12-19)
+
+- [x] **Scope and instructions.** P9 identified London as the shared read
+  account for the head office and both shops. The entry point, access rules,
+  product reference and catalog distinguish the login from requested stores.
+  Python maps with `sharedLogin` use one login. Older maps and single-store
+  clients remain compatible. No additional dependencies or changes to writes.
+- [x] **Bounded live check.** London's authenticated parent ID and account
+  matched the selector and the independent settings check. One Python login
+  returned two products in each of the three requested scopes. Store-bound
+  details agreed with earlier branch reads, including differing quantities
+  for the same barcode. Other modules were not audited in this test.
+- [x] **Security, setup, failures and isolation.** On macOS, Python 3.15.0
+  passed 52 tests and Node 26.8.2 passed 79. All 18 Python lookup tests also
+  passed on 3.11.17. Synthetic requests verified one parent login, a single
+  branch, hidden targets, mismatched details, rejected login, wrong parent,
+  scope drift and cookie cleanup. Skill metadata and 71 local links passed.
+- [ ] **Host coverage.** The prior discovery, language and model limitations
+  below remain. No new cross-model, employee or checkout claim.
+
+## Stock and price query review (2026-12-19)
+
+Tested on Codex Desktop for macOS, Python 3.15.0 and Node 26.8.2. The revision
+adds stock, unit and stock flags to product rows. Existing selectors and the
+single-store response envelope are unchanged. Strict consumers should accept
+the extra fields. The optional store map and parallel CLI are Python-only.
+
+- [x] **Metadata, package and catalog.** The isolated skill passed metadata
+  validation and 71 local links including anchors. No new skill or package
+  dependency. Both implementations use standard libraries.
+- [x] **Instructions, scope and context.** A configured owner lookup starts
+  from the entry point. Setup and existing-session details are in
+  [Product query](product-query.md). Store-specific credentials and the
+  independently verified store map stay outside the package.
+- [x] **Runtime setup, security and failures.** Synthetic tests cover source
+  precedence, denied access, invalid maps, switched stores, a wrong second
+  detail, concurrent independent lookups, one failed branch, partial pages,
+  connection cleanup, proxy selection and bounded compressed responses.
+- [x] **Results and reusable scripts.** Isolated suites passed 45 Python and
+  79 Node tests, including 24 shared query cases. The 11 Python lookup tests
+  also passed on Python 3.11.17. An 11-SKU two-page search used two store
+  checks and 11 exact detail reads. An ID batch used one store check.
+  Returned prices and quantities were read afresh.
+- [x] **Live verification.** A bounded Python keyword lookup for two variants
+  at two stores matched the prior names, barcodes, retail prices and stock
+  from the live detail responses. Python exact barcode lookups at both stores
+  and a Node exact barcode lookup at one store agreed. Both single non-parent
+  selectors matched the authenticated account and independently
+  checked settings ID. The keyword run went from 15 to 9 requests per branch,
+  including login, with no dashboard or settings requests on the new path.
+  No write or persistent login was performed.
+- [x] **Chinese forward test.** An independent Codex run used the entry point
+  and a synthetic CLI transport. For “查银豹，Moon Gate 在 CW 和 RR 各有多少盒、
+  零售价是多少？同名商品分开列，给我条码”, the answer preserved two distinct
+  leading-zero barcodes and correctly separated zero from unknown inventory.
+- [ ] **Discovery, language and model coverage.** Bilingual metadata and examples
+  were reviewed. Fresh automatic selection, boundary prompts, English replies,
+  overrides, weaker models and cross-model coverage were not tested. No new
+  compatibility claim. Live employee, proxy, checkout, minimum runtimes
+  and non-macOS environments were not tested for this revision.
+
 ## Product query revision (2026-11-29)
 
 The existing package now includes the preferred Python `query_products.py` and

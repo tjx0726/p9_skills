@@ -1,11 +1,16 @@
 import contextlib
+import email.message
+import gzip
 import importlib.util
 import io
 import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+import threading
 import unittest
+from unittest.mock import patch
 import urllib.parse
 import urllib.request
 
@@ -25,6 +30,9 @@ class Response:
 
     def geturl(self):
         return self.url
+
+    def info(self):
+        return self.headers
 
     def read(self, size):
         return self.body[:size]
@@ -60,7 +68,8 @@ class Service:
             if self.options.get("loginRejected"):
                 return answer({"successed": False})
             self.signed_in = True
-            return answer({"successed": True, "msg": "https://wrong.example.test/Home" if self.options.get("foreignRoute") else "/Home"})
+            return answer({"successed": True, "showVerification": self.options.get("showVerification", False),
+                           "msg": "https://wrong.example.test/Home" if self.options.get("foreignRoute") else "/Home"})
         if not self.signed_in:
             return answer("", 302, {"Location": "/account/signin"})
         if path == "/Home":
@@ -69,8 +78,18 @@ class Service:
             return answer("", 302, {"Location": "/Dashboard/Retail"})
         if path == "/Dashboard/Retail":
             return answer("<html>Dashboard</html>")
+        if path == "/Account/LoadSubStoresWithGradeDDLJson":
+            if request.method != "POST" or form != {"withParent": "true"}:
+                raise AssertionError("wrong selector scope")
+            if self.options.get("denied"):
+                return answer("", 403)
+            rows = self.options.get("selector", [{"id": 100, "account": "FAKE-OWNER", "isParent": 1}])
+            if self.options.get("switchAfterPage") and self.summary_reads:
+                rows = [{"id": 200, "account": "FAKE-OWNER", "isParent": 0}]
+            return answer({"successed": True, "stores": rows})
         if path == "/Setting/Info":
-            return answer("<script>var userId = '%s';</script>" % ("200" if self.options.get("wrongStore") else "100"))
+            switched = self.options.get("switchAfterPage") and any(p == "/Product/LoadProductsByPage" for p, _, _ in self.calls)
+            return answer("<script>var userId = '%s';</script>" % ("200" if self.options.get("wrongStore") or switched else "100"))
         if path == "/Product/LoadProductSummary":
             if (form.get("userId"), form.get("groupBySpu"), form.get("categorysJson"), form.get("productTagUidsJson")) != ("100", "false", "[]", "[]"):
                 raise AssertionError("synthetic scope mismatch")
@@ -87,7 +106,8 @@ class Service:
             return answer({"successed": True, "contentView": "<tr><th>Header</th></tr>" + "".join(rows)})
         if path == "/Product/FindProduct":
             product = next(product for product in self.products if product["id"] == form["productId"])
-            return answer({"successed": True, "product": {**product, **self.options.get("productFields", {})}})
+            fields = {"userId": 200} if form["productId"] == self.options.get("wrongDetailStoreAt") else self.options.get("productFields", {})
+            return answer({"successed": True, "product": {**product, **fields}})
         raise AssertionError("unexpected synthetic route")
 
 
@@ -95,11 +115,139 @@ def run_case(case):
     service = Service(case.get("options"))
     inputs = {"product_ids" if key == "productIds" else "page_size" if key == "pageSize" else "max_pages" if key == "maxPages" else key: value for key, value in case["input"].items()}
     try:
-        result = q.query_products(ORIGIN, "100", credentials=FAKE_ACCESS, opener=service, **inputs)
+        if "selector" in service.options:
+            class TestConnection:
+                def __init__(self, origin, jar):
+                    self.open = service.open
+
+                def close(self):
+                    pass
+            with patch.object(q.urllib.request, "getproxies", return_value={}), patch.object(q, "_QueryConnection", TestConnection):
+                result = q.query_products(ORIGIN, "100", credentials=FAKE_ACCESS, **inputs)
+        else:
+            result = q.query_products(ORIGIN, "100", credentials=FAKE_ACCESS, opener=service, **inputs)
         result.pop("queriedAt")
         return result, service
     except q.QueryError as error:
         return {"error": error.code}, service
+
+
+class SharedLoginTests(unittest.TestCase):
+    """Every reader must present the same synthetic login issued to the parent."""
+    def setUp(self):
+        self.calls, self.jars = [], []
+        self.rows = [{"id": 100, "isParent": 1, "account": "FAKE-OWNER"},
+                     {"id": 101, "isParent": 0}, {"id": 102, "isParent": 0}]
+        self.after, self.wrong_detail, self.denied = None, False, False
+        test = self
+
+        class ChainConnection:
+            def __init__(self, origin, jar):
+                self.jar = jar
+                test.jars.append(jar)
+
+            def close(self):
+                pass
+
+            def open(self, request, timeout):
+                url = request.full_url
+                path = urllib.parse.urlsplit(url).path
+                form = dict(urllib.parse.parse_qsl((request.data or b"").decode()))
+                store = form.get("userId")
+                test.calls.append((path, store))
+                if path == "/account/signin":
+                    return Response(url, "<html>Login</html>")
+                if path == "/account/SignIn":
+                    test.assertEqual(form["userName"], "FAKE-OWNER")
+                    if test.denied:
+                        return Response(url, {"successed": False})
+                    fields = email.message.Message()
+                    fields["Set-Cookie"] = "auth=synthetic; Secure; Path=/"
+                    reply = Response(url, {"successed": True, "msg": "/Home"}, headers=fields)
+                    self.jar.extract_cookies(reply, request)
+                    return reply
+                self.jar.add_cookie_header(request)
+                test.assertEqual(request.get_header("Cookie"), "auth=synthetic")
+                if path == "/Account/LoadSubStoresWithGradeDDLJson":
+                    test.assertEqual(form, {"withParent": "true"})
+                    rows = test.after if test.after is not None and any(s for _, s in test.calls) else test.rows
+                    return Response(url, {"successed": True, "stores": rows})
+                if path == "/Product/LoadProductSummary":
+                    return Response(url, {"successed": True, "totalRecord": 1})
+                if path == "/Product/LoadProductsByPage":
+                    return Response(url, {"successed": True, "contentView": f'<tr data="{store}0" data-uid="9007199254740999"></tr>'})
+                if path == "/Product/FindProduct":
+                    target = form["productId"][:-1]
+                    return Response(url, {"successed": True, "product": {
+                        "id": form["productId"], "uid": "9007199254740999", "barcode": "001",
+                        "userId": "100" if test.wrong_detail else target, "stock": int(target) - 100,
+                        "sellPrice": int(target) - 90, "name": "Test"}})
+                raise AssertionError("unexpected route")
+
+        for replacement in (patch.object(q, "_QueryConnection", ChainConnection),
+                            patch.object(q.urllib.request, "getproxies", return_value={})):
+            replacement.start()
+            self.addCleanup(replacement.stop)
+
+    def tearDown(self):
+        self.assertTrue(all(len(jar) == 0 for jar in self.jars))
+        self.assertLessEqual(self.calls.count(("/account/SignIn", None)), 1)
+        self.assertFalse(any(p in ("/Home", "/Setting/Info") for p, _ in self.calls))
+
+    def test_cli_reuses_one_parent_login_for_three_separately_bound_targets(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(q.os.environ, {}, clear=True):
+            config = {"origin": "https://example.pospal.cn", "stores": {"london": "100", "cw": "101", "bow": "102"},
+                      "sharedLogin": {"store": "london", "block": "master"}}
+            (Path(temp) / "stores.json").write_text(json.dumps(config))
+            (Path(temp) / ".env").write_text("pospal_master_username=FAKE-OWNER\npospal_master_password=FAKE-PASSWORD")
+            args = ["--project-dir", temp, "--store-map", "stores.json", "--store", "london",
+                    "--store", "cw", "--store", "bow", "--keyword", "Test"]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(q.main(args), 0)
+            self.assertNotIn("FAKE-", out.getvalue())
+            stores = json.loads(out.getvalue())["stores"]
+            self.assertEqual(list(stores), ["london", "cw", "bow"])
+            for i, row in enumerate(stores.values()):
+                product = row["products"][0]
+                self.assertEqual((product["userId"], product["stock"], product["sellPrice"]), (str(100 + i), i, 10 + i))
+            self.assertEqual(self.calls.count(("/account/SignIn", None)), 1)
+            self.assertEqual(self.calls.count(("/Account/LoadSubStoresWithGradeDDLJson", None)), 2)
+            self.assertEqual(sum(p == "/Product/FindProduct" for p, _ in self.calls), 3)
+
+    def test_single_branch_omits_parent_and_other_branch(self):
+        result = q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, barcode="001")
+        self.assertEqual(result["products"][0]["userId"], "101")
+        self.assertEqual({s for _, s in self.calls if s}, {"101"})
+        self.assertNotIn("stores", result)
+
+    def test_invisible_store_never_queried_or_retried(self):
+        result = q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101", "other": "103"}, keyword="Test")
+        self.assertTrue(result["stores"]["cw"]["verified"])
+        self.assertEqual(result["stores"]["other"]["error"], "STORE_NOT_VISIBLE")
+        self.assertFalse(result["complete"])
+        self.assertNotIn("103", [s for _, s in self.calls])
+
+    def test_same_uid_wrong_store_is_rejected_even_for_known_id(self):
+        self.wrong_detail = True
+        with self.assertRaisesRegex(q.QueryError, "PRODUCT_STORE_MISMATCH"):
+            q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, product_ids=["1010"])
+
+    def test_denied_parent_never_falls_back_to_branch_login(self):
+        self.denied = True
+        with self.assertRaisesRegex(q.QueryError, "BUSINESS_REJECTED"):
+            q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101", "bow": "102"}, keyword="Test")
+        self.assertEqual(len(self.calls), 2)
+
+    def test_parent_identity_conflict_blocks_every_store(self):
+        self.rows[0]["account"] = "FAKE-OTHER"
+        with self.assertRaisesRegex(q.QueryError, "STORE_MISMATCH"):
+            q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, keyword="Test")
+        self.assertFalse(any(p.startswith("/Product/") for p, _ in self.calls))
+
+    def test_changed_scope_invalidates_the_batch(self):
+        self.after = self.rows[:-1]
+        with self.assertRaisesRegex(q.QueryError, "STORE_MISMATCH"):
+            q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101", "bow": "102"}, keyword="Test")
 
 
 class ProductQueryTests(unittest.TestCase):
@@ -107,21 +255,163 @@ class ProductQueryTests(unittest.TestCase):
         for case in FIXTURES["cases"]:
             with self.subTest(case=case["name"]):
                 result, service = run_case(case)
+                paths = [p for p, _, _ in service.calls]
+                selector = "/Account/LoadSubStoresWithGradeDDLJson"
+                branch = "selector" in service.options and len(service.options["selector"]) <= 1
+                if branch:
+                    self.assertFalse(any(p in paths for p in ("/Home", "/Dashboard", "/Dashboard/Retail", "/Setting/Info")))
                 if "error" in case:
                     self.assertEqual(result, {"error": case["error"]})
+                    if "selector" in service.options:
+                        self.assertNotIn("/Product/FindProduct", paths)
                 else:
                     self.assertEqual([p["id"] for p in result["products"]], case["expectedIds"])
                     self.assertEqual(result["complete"], case["complete"])
+                    known = "productIds" in case["input"]
+                    check = selector if branch else "/Setting/Info"
+                    self.assertEqual(paths.count(check), 1 if known else 2)
+                    if not known and result["search"]["totalRecord"]:
+                        self.assertEqual(paths.count("/Product/LoadProductSummary"), 2)
+                        self.assertLess(paths.index(check), paths.index("/Product/LoadProductsByPage"))
+                        self.assertLess(paths.index("/Product/LoadProductsByPage"), len(paths) - 1 - paths[::-1].index(check))
                     for product in result["products"]:
                         self.assertNotIn("buyPrice", product)
                         self.assertNotIn("RetailPrice", product)
+                        src = next(p for p in service.products if p["id"] == product["id"])
+                        for field in ("stock", "baseUnitName", "noStock", "ignoreStock", "isEnableVirtualStock"):
+                            self.assertEqual(product[field], src.get(field))
                         if product["id"] == "321":
                             self.assertEqual(product["sellPrice"], 0)
+                            self.assertEqual(product["stock"], 0)
                         if product["id"] == "322":
                             self.assertIsNone(product["sellPrice"])
+                            self.assertIsNone(product["stock"])
                 self.assertTrue(service.calls)
                 self.assertEqual(sum(path == "/account/SignIn" for path, _, _ in service.calls), 1)
                 self.assertFalse(any("Save" in path or "Delete" in path or "Update" in path for path, _, _ in service.calls))
+
+    def test_batched_detail_reads_are_fresh_and_stay_bound_to_each_record(self):
+        products = [dict(p) for p in FIXTURES["products"]]
+        service = Service({"products": products})
+        service.signed_in = True
+        first = q.query_products(ORIGIN, "100", keyword="测试 Box", page_size=10, opener=service)
+        self.assertEqual(len(first["products"]), 11)
+        self.assertEqual(sum(path == "/Product/FindProduct" for path, _, _ in service.calls), 11)
+        products[0].update(stock=6, sellPrice=10)
+        second = q.query_products(ORIGIN, "100", barcode="0000", opener=service)
+        self.assertEqual([(p["stock"], p["sellPrice"]) for p in second["products"]], [(6, 10)])
+        self.assertEqual(first["products"][0]["stock"], 0)
+
+    def test_owned_connection_reuses_cookies_drains_redirects_and_closes(self):
+        service, opened = Service(), []
+
+        class Connection:
+            def __init__(self, host, timeout):
+                self.url = "https://" + host
+                self.pending, self.closed = None, False
+                opened.append(self)
+
+            def request(self, method, path, data, headers):
+                if self.pending is not None and self.pending.body:
+                    raise AssertionError("previous response not drained")
+                headers = {k.lower(): v for k, v in headers.items()}
+                if path != "/account/signin" and headers.get("cookie") != "test=fake":
+                    raise AssertionError("synthetic cookie missing")
+                req = urllib.request.Request(self.url + path, data, method=method)
+                response = service.open(req, 25)
+                fields = email.message.Message()
+                for key, value in response.headers.items():
+                    fields[key] = value
+                if path == "/account/signin":
+                    fields["Set-Cookie"] = "test=fake; Path=/; Secure"
+                if headers["accept-encoding"] == "gzip":
+                    fields["Content-Encoding"] = "gzip"
+                    response.body = gzip.compress(response.body)
+                response.headers = fields
+                self.pending = response
+
+            def getresponse(self):
+                response = self.pending
+                def consume(size):
+                    body, response.body = response.body[:size], response.body[size:]
+                    return body
+                response.read = consume
+                return response
+
+            def close(self):
+                self.closed = True
+
+        with patch.object(q.urllib.request, "getproxies", return_value={}), patch.object(q.http.client, "HTTPSConnection", Connection):
+            result = q.query_products(ORIGIN, "100", keyword="测试", credentials=FAKE_ACCESS)
+            self.assertEqual(len(result["products"]), 11)
+            self.assertEqual(len(opened), 1)
+            self.assertTrue(opened[0].closed)
+            service.options["wrongStore"] = True
+            with self.assertRaisesRegex(q.QueryError, "STORE_MISMATCH"):
+                q.query_products(ORIGIN, "100", keyword="测试", credentials=FAKE_ACCESS)
+            self.assertEqual(len(opened), 2)
+            self.assertTrue(opened[1].closed)
+
+    def test_response_limit_also_applies_after_decompression_and_proxies_are_preserved(self):
+        response = Response(ORIGIN, "", headers={"Content-Encoding": "gzip"})
+        with patch.object(q, "MAX_BODY", 256):
+            response.body = gzip.compress(b"x" * 257)
+            with self.assertRaisesRegex(q.QueryError, "RESPONSE_TOO_LARGE"):
+                q._read_body(response)
+        with patch.object(q.urllib.request, "getproxies", return_value={"https": "http://proxy.example.test"}):
+            client = q.Session(ORIGIN, "100", keep_alive=True)
+            self.assertIsInstance(client.opener, urllib.request.OpenerDirector)
+            client.close()
+
+    def test_project_map_and_parallel_cli_preserve_order_scope_and_partial_failures(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(q.os.environ, {}, clear=True):
+            path = Path(temp) / "stores.json"
+            path.write_text(json.dumps({"origin": "https://example.pospal.cn", "stores": {"a": "100", "b": "200", "c": "300"}}))
+            (Path(temp) / ".env").write_text("pospal_a_username=FAKE-A\npospal_a_password=FAKE-PASSWORD\n"
+                                             "pospal_b_username=FAKE-B\npospal_b_password=FAKE-PASSWORD")
+            args = ["--project-dir", temp, "--store-map", path.name, "--store", "b", "--store", "a", "--keyword", "样本"]
+            ready = threading.Barrier(2, timeout=3)
+
+            def lookup(origin, store, *args, credentials):
+                self.assertEqual(origin, "https://example.pospal.cn")
+                self.assertEqual(credentials["account"], {"100": "FAKE-A", "200": "FAKE-B"}[store])
+                ready.wait()
+                if store == "100":
+                    raise q.QueryError("ACCESS_OR_SESSION")
+                return {"verified": True, "complete": True, "products": [{"stock": 0}]}
+
+            with patch.object(q, "query_products", side_effect=lookup) as query, contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(q.main(args), 1)
+            self.assertEqual(query.call_count, 2)
+            self.assertNotIn("FAKE-", out.getvalue())
+            result = json.loads(out.getvalue())
+            self.assertFalse(result["verified"])
+            self.assertFalse(result["complete"])
+            self.assertEqual(list(result["stores"]), ["b", "a"])
+            self.assertEqual(result["stores"]["a"]["error"], "ACCESS_OR_SESSION")
+            self.assertNotIn("products", result["stores"]["a"])
+            self.assertEqual(result["stores"]["b"]["products"][0]["stock"], 0)
+            for complete in (True, False):
+                with patch.object(q, "query_products", return_value={"verified": True, "complete": complete}), contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(q.main(args), 0 if complete else 2)
+                self.assertEqual(json.loads(out.getvalue())["complete"], complete)
+
+    def test_invalid_store_configuration_fails_before_network_or_credential_resolution(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(q.os.environ, {}, clear=True), patch.object(q, "resolve_credentials") as access:
+            path = Path(temp) / "stores.json"
+            args = ["--store-map", str(path), "--store", "a", "--keyword", "样本"]
+            for body in ('{"a":"100","a":"200"}', '{"a":"100","b":"100"}', '{"b":"200"}', '{"a":100}', '{"a":""}'):
+                path.write_text('{"origin":"https://example.pospal.cn","stores":' + body + '}')
+                with self.assertRaisesRegex(q.QueryError, "STORE_MAP"):
+                    q.main(args)
+            path.write_text('{"origin":"https://example.pospal.cn","stores":{"a":"100","b":"200"}}')
+            for extra in (["--store", "a"], ["--expected-user-id", "100"], ["--origin", ORIGIN], ["--store", "b", "--product-id", "123"]):
+                with self.assertRaises(q.QueryError):
+                    q.main(args + extra)
+            path.write_text('{"origin":"https://example.pospal.cn.other.test","stores":{"a":"100"}}')
+            with self.assertRaisesRegex(q.QueryError, "ORIGIN"):
+                q.main(args)
+            access.assert_not_called()
 
     def test_access_formats_precedence_and_conflicts(self):
         text = '\ufeffpospal_shop_username=000123\npospal_shop_password="FAKE=a:b：c#d"'

@@ -10,7 +10,12 @@
       "enable": 1,
       "RetailPrice": 99,
       "buyPrice": 17,
-      "sellPrice": 0
+      "sellPrice": 0,
+      "stock": 0,
+      "baseUnitName": "盒",
+      "noStock": 0,
+      "ignoreStock": false,
+      "isEnableVirtualStock": false
     },
     {
       "id": "322",
@@ -18,6 +23,8 @@
       "userId": 100,
       "name": "测试 Box",
       "barcode": "0001",
+      "InitStock": 42,
+      "updateStock": 7,
       "productExtBarcodes": [],
       "enable": 1,
       "RetailPrice": 99,
@@ -33,7 +40,12 @@
       "enable": 1,
       "RetailPrice": 99,
       "buyPrice": 17,
-      "sellPrice": 2
+      "sellPrice": 2,
+      "stock": -1.5,
+      "baseUnitName": "kg",
+      "noStock": 1,
+      "ignoreStock": true,
+      "isEnableVirtualStock": true
     },
     {
       "id": "324",
@@ -89,6 +101,7 @@
       "userId": 100,
       "name": "测试 Box",
       "barcode": "0007",
+      "stock": 4,
       "productExtBarcodes": [
         {
           "extBarcode": "000-ALIAS",
@@ -138,6 +151,63 @@
     }
   ],
   "cases": [
+    {
+      "name": "branch_cookie_search",
+      "input": {"barcode": "000-ALIAS"},
+      "options": {"selector": [{"id": 100, "account": "FAKE-OWNER", "isParent": 0}]},
+      "expectedIds": ["328"],
+      "complete": true
+    },
+    {
+      "name": "branch_cookie_ids",
+      "input": {"productIds": ["321", "322"]},
+      "options": {"selector": [{"id": 100, "account": "FAKE-OWNER", "isParent": 0}]},
+      "expectedIds": ["321", "322"],
+      "complete": true
+    },
+    {
+      "name": "branch_selector_wrong_account",
+      "input": {"keyword": "测试 Box"},
+      "options": {"selector": [{"id": 100, "account": "FAKE-OTHER", "isParent": 0}]},
+      "error": "STORE_MISMATCH"
+    },
+    {
+      "name": "branch_selector_switched_after_page",
+      "input": {"keyword": "测试 Box"},
+      "options": {"selector": [{"id": 100, "account": "FAKE-OWNER", "isParent": 0}], "switchAfterPage": true},
+      "error": "STORE_MISMATCH"
+    },
+    {
+      "name": "branch_selector_invalid",
+      "input": {"keyword": "测试 Box"},
+      "options": {"selector": []},
+      "error": "STORE_SELECTOR_CONTRACT"
+    },
+    {
+      "name": "branch_selector_denied",
+      "input": {"keyword": "测试 Box"},
+      "options": {"selector": [], "denied": true},
+      "error": "ACCESS_OR_SESSION"
+    },
+    {
+      "name": "chain_scope_checks_settings_same_session",
+      "input": {"productIds": ["321"]},
+      "options": {"selector": [{"id": 100, "account": "FAKE-OWNER", "isParent": 1}, {"id": 200}]},
+      "expectedIds": ["321"],
+      "complete": true
+    },
+    {
+      "name": "chain_visibility_is_not_identity",
+      "input": {"productIds": ["321"]},
+      "options": {"selector": [{"id": 100, "account": "FAKE-OWNER", "isParent": 1}, {"id": 200}], "wrongStore": true},
+      "error": "STORE_MISMATCH"
+    },
+    {
+      "name": "verification_required_even_with_landing",
+      "input": {"keyword": "测试 Box"},
+      "options": {"selector": [], "showVerification": true},
+      "error": "LOGIN_NOT_COMPLETED"
+    },
     {
       "name": "name_pages",
       "input": {
@@ -239,6 +309,26 @@
         "wrongStore": true
       },
       "error": "STORE_MISMATCH"
+    },
+    {
+      "name": "store_changed_after_paging",
+      "input": {
+        "keyword": "测试 Box"
+      },
+      "options": {
+        "switchAfterPage": true
+      },
+      "error": "STORE_MISMATCH"
+    },
+    {
+      "name": "wrong_store_detail_in_batch",
+      "input": {
+        "productIds": ["321", "322"]
+      },
+      "options": {
+        "wrongDetailStoreAt": "322"
+      },
+      "error": "PRODUCT_STORE_MISMATCH"
     },
     {
       "name": "uid_changed",

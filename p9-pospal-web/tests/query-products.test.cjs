@@ -15,7 +15,9 @@ test('product queries preserve exact identifiers and current zero prices, exclud
     requestContext: service.context(true) });
   assert.equal(result.verified, true);
   assert.deepEqual(result.products, [{ id: '321', uid: '9223372036854775805', userId: '100',
-    name: '测试 Box', barcode: 'TEST-PRODUCT', sellPrice: 0, enable: 1, productExtBarcodes: null }]);
+    name: '测试 Box', barcode: 'TEST-PRODUCT', sellPrice: 0, enable: 1, productExtBarcodes: null,
+    stock: null, baseUnitName: null, noStock: null, ignoreStock: null, isEnableVirtualStock: null }]);
+  assert.equal(service.calls.filter(c => c.path === '/Setting/Info').length, 1);
   assert.equal(service.calls.filter(c => c.path === '/Product/FindProduct').length, 1);
   assert.equal(service.calls.some(c => /Save|Update|Delete/.test(c.path)), false);
   assert.equal(service.disposals, 0);
@@ -39,6 +41,8 @@ test('name search covers all pages and retains separate same-name SKUs and exact
   assert.equal(result.products[0].barcode, '0000');
   assert.equal(service.calls.filter(c => c.path === '/Product/LoadProductsByPage').length, 2);
   assert.equal(service.calls.filter(c => c.path === '/Product/FindProduct').length, 11);
+  assert.equal(service.calls.filter(c => c.path === '/Setting/Info').length, 2);
+  assert.equal(service.calls.filter(c => c.path === '/Product/LoadProductSummary').length, 2);
   assert.equal(service.writes, 0);
 });
 
@@ -89,17 +93,22 @@ test('a missing selling price is null; RetailPrice and buyPrice never fill it', 
 
 test('native memory transport completes owner login redirects and enforces a read-only route allowlist', async () => {
   const calls = [];
+  let isParent = 1;
   const fetchImpl = async (url, input) => {
     const path = url.pathname;
     calls.push({ path, ...input });
     assert.equal(input.redirect, 'manual');
     if (path === '/account/signin') return new Response('<html>Sign in</html>', {
       headers: { 'Set-Cookie': 'session=FAKE-COOKIE; Path=/; Secure; HttpOnly' } });
-    assert.equal(input.headers.get('Cookie'), 'session=FAKE-COOKIE');
+    assert.equal(input.headers.get('Cookie'), path === '/account/SignIn' ? 'session=FAKE-COOKIE' :
+      'session=FAKE-COOKIE; auth=FAKE-AUTH');
     if (path === '/account/SignIn') {
       assert.equal(new URLSearchParams(input.body).get('userName'), 'FAKE-OWNER');
-      return Response.json({ successed: true, msg: '/Home' });
+      return Response.json({ successed: true, msg: '/Home' }, {
+        headers: { 'Set-Cookie': 'auth=FAKE-AUTH; Path=/; Secure; HttpOnly' } });
     }
+    if (path === '/Account/LoadSubStoresWithGradeDDLJson')
+      return Response.json({ successed: true, stores: [{ id: 100, account: 'FAKE-OWNER', isParent }] });
     if (path === '/Home') return new Response(null, { status: 302, headers: { Location: '/Dashboard' } });
     if (path === '/Dashboard') return new Response(null, { status: 302, headers: { Location: '/Dashboard/Retail' } });
     if (path === '/Dashboard/Retail') return new Response('<html>Dashboard</html>');
@@ -109,11 +118,19 @@ test('native memory transport completes owner login redirects and enforces a rea
     throw new Error('No synthetic route');
   };
   const requestFactory = createReadOnlyRequestFactory({ fetchImpl });
-  const result = await queryProducts({ origin: f.ORIGIN, expectedUserId: '100', productIds: ['321'], requestFactory,
+  const options = { origin: f.ORIGIN, expectedUserId: '100', productIds: ['321'], requestFactory,
     accessOptions: { block: 'shop', mode: 'owner', runtime: {}, localTexts: [
-      'pospal_shop_username=FAKE-OWNER\npospal_shop_password=FAKE-PASSWORD'] } });
+      'pospal_shop_username=FAKE-OWNER\npospal_shop_password=FAKE-PASSWORD'] } };
+  const result = await queryProducts(options);
   assert.equal(result.products[0].sellPrice, 12);
   assert.equal(calls.filter(c => c.path === '/account/SignIn').length, 1);
+  assert.ok(calls.some(c => c.path === '/Setting/Info'));
+  calls.length = 0;
+  isParent = 0;
+  assert.equal((await queryProducts(options)).products[0].sellPrice, 12);
+  assert.deepEqual(calls.map(c => c.path), ['/account/signin', '/account/SignIn',
+    '/Account/LoadSubStoresWithGradeDDLJson', '/Product/FindProduct']);
+  assert.match(calls.at(-1).headers.get('Cookie'), /auth=FAKE-AUTH/);
   const context = await requestFactory.newContext({ baseURL: f.ORIGIN, ignoreHTTPSErrors: false });
   const before = calls.length;
   for (const url of [f.ORIGIN + '/Product/SaveProduct', 'https://foreign.example.test/Setting/Info',
@@ -189,7 +206,7 @@ test('CLI help is self-contained and invalid arguments expose no argument values
   assert.equal(JSON.parse(missing.stderr).error, 'QUERY_SETUP_REQUIRED');
 });
 
-test('Python and retained Node implementations agree on the same 13 representative fixtures', async () => {
+test('Python and retained Node implementations agree on shared product fixtures', async () => {
   const fixtures = JSON.parse(fs.readFileSync(path.join(__dirname, 'product-query-fixtures.json'), 'utf8'));
   const actual = [];
   for (const scenario of fixtures.cases) {
@@ -208,6 +225,14 @@ test('Python and retained Node implementations agree on the same 13 representati
     }
     assert.equal(service.writes, 0);
     assert(service.calls.length > 0);
+    if (scenario.options?.selector) {
+      const paths = service.calls.map(c => c.path);
+      assert.equal(paths.filter(p => p === '/account/SignIn').length, 1);
+      if (scenario.options.selector.length <= 1) {
+        assert.equal(paths.some(p => ['/Home', '/Dashboard', '/Dashboard/Retail', '/Setting/Info'].includes(p)), false);
+      }
+      if (scenario.error) assert.equal(paths.includes('/Product/FindProduct'), false);
+    }
     actual.push({ name: scenario.name, result });
   }
   const python = spawnSync('python3', ['-B', path.join(__dirname, 'test_product_query.py'), '--parity-json'], { encoding: 'utf8' });

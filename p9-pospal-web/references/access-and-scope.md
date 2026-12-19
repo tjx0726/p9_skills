@@ -32,8 +32,18 @@ not a universal URL or authorization to select that tenant. Verify HTTPS and the
 destination before entering secrets. Follow the official site's backend link when
 the correct tenant entry is unknown.
 
-Before a task, independently read `/Setting/Info` and bind its identity/store ID to
-the expected target in memory. A known API's scoped result or refusal establishes
+**P9 London is the shared read account for London, CW and RR/Bow.** Reuse the
+London session across the requested store reads. A branch filter changes the
+data requested, not the login identity. Pass only requested target IDs. Do not
+add head-office data to a two-shop report or assume a combined stock balance.
+Retain a specifically selected user or session. Check the actual store scope
+returned by each module. Never use a second login to work around a refusal.
+
+For standalone read-only product lookups, the [product helper](product-query.md)
+can bind London as the unique parent or verify a single branch by store ID and
+owner account using the authenticated selector. For other operations independently read `/Setting/Info`
+and bind its identity/store ID to the expected target in memory.
+A known API's scoped result or refusal establishes
 its actual access outcome; opening its menu is not a prerequisite. Use a browser
 only if that identity cannot be reconciled or the step needs interaction. Do not
 treat login account, head office, field owner and operational store as interchangeable.
@@ -83,8 +93,9 @@ permissions after a requested store switch.
 
 ## Named settings and credential sources
 
-Do not require a new settings system. The selected session can supply access; for a
-new login resolve only the target block and mode. Reuse established identity/store
+Do not require a new settings system. The selected session can supply access. For a
+new login resolve only the login block and mode. Under the shared London mapping,
+resolve its owner block once, even when only branch data is requested. Reuse established identity/store
 mapping without asking again. If a known store account matches an existing owner
 block and no employee identity was requested, use that owner identity. Infer the
 mode when only one credential set is available; clarify only when both modes are
@@ -96,7 +107,8 @@ usable and there is no established identity. These are supported names, not valu
 | `POSPAL_STORE` | Optional credential block/section; map a display alias through existing project context. The current request takes precedence. |
 | `POSPAL_LOGIN_MODE` | Optional `owner` / `staff`; reuse an established identity or infer the sole viable mode, clarifying only an actual ambiguity |
 | `POSPAL_CREDENTIALS_FILE` | Optional runtime path to an explicitly selected private credential file; otherwise reuse the project's established file convention |
-| `master_account`, `master_password` | Head-office block, only when that is the requested identity |
+| `--store-map` (Python product lookup) | Trusted project JSON with a verified tenant, target store IDs and optional `sharedLogin`. See [Product query](product-query.md) for the schema. Keep credentials separate. |
+| `master_account`, `master_password` | Head-office block. In Store Operations this is the London login for P9 reads, also available via the named `pospal_master_*` aliases. |
 | `account1`, `account1_password`, `account2`, `account2_password`, `accountN`, `accountN_password` | Existing per-store blocks; `N` denotes the actual selected block number, not a literal variable name |
 | `staff_id`, `staff_password` | Employee credentials for the explicitly selected store; required only for employee mode |
 | `pospal_<block>_username`, `pospal_<block>_password` | Existing named owner blocks, such as `pospal_shop_username`; select `block: 'shop'`. `pospal_master_*` maps to `master`, and `pospal_accountN_*` maps to that numbered block. Supported in runtime, secure bindings and local files. |

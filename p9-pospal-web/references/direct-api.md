@@ -15,7 +15,13 @@ and [request factory](https://playwright.dev/docs/api/class-apirequest#api-reque
 An agent/fingerprint browser's equivalent channel is usable when its tool supports
 the same authorized session and encoding; do not copy cookies through logs or files.
 
-The historical owner protocol is executable without a browser:
+For P9 reads use a single London session across London, CW and RR/Bow.
+Set the target store in the module's scoped request. Keep the authenticated
+parent ID separate from the target ID during verification. Standalone read-only
+[product queries](product-query.md#cookie-login-and-store-identity) can verify
+the parent or branch using the authenticated selector immediately after login
+and skip the dashboard and settings pages. The full login below applies to
+other workflows.
 
 1. Create a fresh in-memory CookieJar/request context for the trusted HTTPS tenant.
    Resolve only the selected owner block through `access.cjs`, retaining secrets in
@@ -139,8 +145,10 @@ For a read-only product query, [query-products.cjs](../scripts/query-products.cj
 supplies an optional Node standard-library request factory, limited to login and
 the established product/store read routes. See [Product query](product-query.md)
 for CLI and existing-session use. It composes this helper and `access.cjs`; it is
-not a transport for business writes. `searchProducts` reads summary and full pages
-without merging specifications, then the query wrapper reads each exact detail.
+not a transport for business writes. `queryProductDetails` checks the store before
+and after paging or once for a known-ID batch. It binds each exact detail to the
+store, record ID and any listed UID before passing it to the query wrapper.
+Standalone `openSession` and `readProduct` each retain their own identity check.
 
 The helper executes owner bootstrap, store confirmation, product search/exact read, member
 read and a Games-only update. It does not invent a general writer, employee HTTP login,

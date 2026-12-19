@@ -1,6 +1,6 @@
 'use strict';
 
-const { openSession } = require('./direct.cjs');
+const { queryProductDetails } = require('./direct.cjs');
 const { idString } = require('./games.cjs');
 const { parseArgs } = require('node:util');
 const path = require('node:path');
@@ -14,14 +14,15 @@ function failure(code) {
 // A narrowly scoped, in-memory request transport. No browser/package install,
 // cookie export, password logging, automatic redirect or automatic retry.
 function createReadOnlyRequestFactory({ fetchImpl = globalThis.fetch, now = Date.now } = {}) {
-  return { newContext: async ({ baseURL, ignoreHTTPSErrors }) => {
+  return { supportsBranchLookup: true, newContext: async ({ baseURL, ignoreHTTPSErrors }) => {
     const origin = new URL(baseURL);
     if (origin.protocol !== 'https:' || origin.origin !== baseURL || ignoreHTTPSErrors !== false)
       throw failure('ORIGIN');
     const cookies = new Map();
     const routes = {
       GET: new Set(['/account/signin', '/Home', '/Dashboard', '/Dashboard/Retail', '/Setting/Info']),
-      POST: new Set(['/account/SignIn', '/Product/FindProduct', '/Product/LoadProductSummary', '/Product/LoadProductsByPage']),
+      POST: new Set(['/account/SignIn', '/Account/LoadSubStoresWithGradeDDLJson',
+        '/Product/FindProduct', '/Product/LoadProductSummary', '/Product/LoadProductsByPage']),
     };
     function remember(header, url) {
       const [pair, ...attributes] = header.split(';');
@@ -95,28 +96,24 @@ async function queryProducts({ productIds = [], keyword, barcode, enable = '1', 
   const ids = [...new Set(productIds.map(idString))];
   if (!['0', '1'].includes(enable) || ![10, 20, 50, 100].includes(pageSize) ||
       !Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100) throw failure('PRODUCT_SEARCH_INPUT');
-  const session = await openSession({ ...options,
-    requestFactory: options.requestFactory || createReadOnlyRequestFactory() });
-  try {
-    const search = ids.length ? { records: ids.map(id => ({ id })), complete: true }
-      : await session.searchProducts({ keyword: keyword ?? barcode, enable, pageSize, maxPages });
-    const products = [];
-    for (const record of search.records) {
-      const product = await session.readProduct(record.id);
-      if (record.uid && idString(product.uid) !== record.uid) throw failure('PRODUCT_UID_MISMATCH');
+  const products = [];
+  const search = await queryProductDetails(
+    { ...options, requestFactory: options.requestFactory || createReadOnlyRequestFactory() },
+    { ids, keyword: keyword ?? barcode, enable, pageSize, maxPages },
+    product => {
       if (product.productExtBarcodes != null && (!Array.isArray(product.productExtBarcodes) ||
           product.productExtBarcodes.some(item => !item || typeof item.extBarcode !== 'string'))) throw failure('PRODUCT_BARCODE_CONTRACT');
-      if (barcode !== undefined) {
-        if (product.barcode !== barcode.trim() &&
-            !(product.productExtBarcodes || []).some(item => item.extBarcode === barcode.trim())) continue;
-      }
-      products.push({ ...Object.fromEntries(['id', 'uid', 'userId', 'name', 'barcode', 'sellPrice', 'enable']
-        .map(key => [key, product[key] == null ? null : ['id', 'uid', 'userId'].includes(key) ? idString(product[key]) : product[key]])), productExtBarcodes: Array.isArray(product.productExtBarcodes)
-        ? product.productExtBarcodes.map(item => ({ extBarcode: item.extBarcode })) : null });
-    }
-    return { verified: true, complete: search.complete, queriedAt: new Date().toISOString(),
-      ...(ids.length ? {} : { search: { keyword: keyword ?? barcode, enable, totalRecord: search.totalRecord, pages: search.pages } }), products };
-  } finally { await session.close(); }
+      if (barcode !== undefined && product.barcode !== barcode.trim() &&
+          !(product.productExtBarcodes || []).some(item => item.extBarcode === barcode.trim())) return;
+      const row = {};
+      for (const key of ['id', 'uid', 'userId']) row[key] = product[key] == null ? null : idString(product[key]);
+      for (const key of ['name', 'barcode', 'sellPrice', 'enable', 'stock', 'baseUnitName',
+        'noStock', 'ignoreStock', 'isEnableVirtualStock']) row[key] = product[key] ?? null;
+      row.productExtBarcodes = product.productExtBarcodes?.map(item => ({ extBarcode: item.extBarcode })) ?? null;
+      products.push(row);
+    });
+  return { verified: true, complete: search.complete, queriedAt: new Date().toISOString(),
+    ...(ids.length ? {} : { search: { keyword: keyword ?? barcode, enable, totalRecord: search.totalRecord, pages: search.pages } }), products };
 }
 
 const HELP = `Read current PosPal product information (Node.js 24+, no extra packages).
@@ -125,7 +122,7 @@ Usage: node scripts/query-products.cjs --origin HTTPS_ORIGIN --store BLOCK
   (--keyword TEXT | --barcode TEXT | --product-id ID [--product-id ID ...])
   [--enable 1|0] [--page-size 10|20|50|100] [--max-pages 1..100]
 Credentials come from the approved runtime/binding/local source, never arguments.
-JSON output uses current sellPrice; null means missing. Exit 2 means incomplete pages.
+JSON includes sellPrice, stock, baseUnitName and stock flags. Null means missing. Exit 2 means incomplete pages.
 `;
 
 async function main(args = process.argv.slice(2)) {

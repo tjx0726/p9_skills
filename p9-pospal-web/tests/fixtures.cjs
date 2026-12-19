@@ -64,14 +64,24 @@ function service(options = {}) {
           if (!bootstrap || form.get('userName') !== 'FAKE-OWNER' || form.get('password') !== 'FAKE-PASSWORD') throw new Error('Synthetic login protocol mismatch.');
           if (options.loginRejected) return response(url, { successed: false, showVerification: true });
           signedIn = true;
-          return response(url, { successed: true, msg: options.foreignRoute ? 'https://wrong.example.test/Home' : ORIGIN + '/Home?fromSource=synthetic' });
+          return response(url, { successed: true, showVerification: options.showVerification,
+            msg: options.foreignRoute ? 'https://wrong.example.test/Home' : ORIGIN + '/Home?fromSource=synthetic' });
         }
         if (!signedIn) return response(url, '', 302);
         if (p === '/Home' && options.landingRedirect) return response(url, '', 302, { location: options.landingRedirect });
         if (p === '/Home') return response(url, '<html>Home</html>');
         if (p === '/Dashboard') return response(url, '', 302, { location: '/Dashboard/Retail' });
         if (p === '/Dashboard/Retail') return response(url, '<html>Dashboard</html>');
-        if (p === '/Setting/Info') return response(url, `<script>var userId = '${options.wrongStore ? '200' : '100'}';</script>`);
+        if (p === '/Account/LoadSubStoresWithGradeDDLJson') {
+          if (input.method !== 'POST' || input.data !== 'withParent=true') throw new Error('Wrong selector scope');
+          if (options.denied) return response(url, '', 403);
+          const stores = options.switchAfterPage && summaryReads ? [{ id: 200, account: 'FAKE-OWNER', isParent: 0 }] : options.selector;
+          return response(url, { successed: true, stores });
+        }
+        if (p === '/Setting/Info') {
+          const switched = options.switchAfterPage && calls.some(c => c.path === '/Product/LoadProductsByPage');
+          return response(url, `<script>var userId = '${options.wrongStore || switched ? '200' : '100'}';</script>`);
+        }
         if (p === '/Product/LoadProductSummary') {
           const form = new URLSearchParams(input.data);
           if (form.get('userId') !== '100' || form.get('groupBySpu') !== 'false' ||
@@ -92,7 +102,8 @@ function service(options = {}) {
             const id = new URLSearchParams(input.data).get('productId');
             const product = options.products.find(product => String(product.id) === id);
             if (!product) throw new Error('Wrong synthetic product');
-            return response(url, { successed: true, product: { ...product, ...options.productFields } });
+            const fields = options.wrongDetailStoreAt === id ? { userId: 200 } : options.productFields;
+            return response(url, { successed: true, product: { ...product, ...fields } });
           }
           if (new URLSearchParams(input.data).get('productId') !== '321') throw new Error('Wrong synthetic product.');
           if (options.productRedirect) return response(url, '', 302, { location: options.productRedirect });
@@ -147,7 +158,7 @@ function service(options = {}) {
     return request;
   }
   return { db, calls, context, get writes() { return writes; }, get disposals() { return disposals; },
-    requestFactory: { newContext: async options => {
+    requestFactory: { supportsBranchLookup: Array.isArray(options.selector), newContext: async options => {
       if (options.baseURL !== ORIGIN || options.ignoreHTTPSErrors !== false || options.storageState) throw new Error('Unexpected context configuration.');
       return context();
     } },
