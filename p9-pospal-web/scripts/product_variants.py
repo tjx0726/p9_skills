@@ -41,7 +41,7 @@ def member_prices(rows):
     return sorted(result, key=lambda x: (x.get('categoryUid', ''), x.get('customerUid', '')))
 
 
-def writable_product(product):
+def writable_product(product, *, allow_unitless=False):
     """The observed native ordinary-product projection, not a lookup DTO echo."""
     p = copy.deepcopy(product)
     require(all(k in p or k in EMPTY_NATIVE_FIELDS for k in SCALARS), 'WRITABLE_SCHEMA')
@@ -66,7 +66,8 @@ def writable_product(product):
     if common.get('brandTxtUid') not in (None, '', '0', 0):
         result['productCommonAttribute']['brandUid'] = positive(common['brandTxtUid'])
     result['customerPrices'] = member_prices(p['customerPrices'])
-    require(isinstance(p['productUnitExchangeList'], list) and p['productUnitExchangeList'], 'UNIT_SCHEMA')
+    require(isinstance(p['productUnitExchangeList'], list) and (p['productUnitExchangeList']
+            or (allow_unitless and p.get('baseUnitName') == '')), 'UNIT_SCHEMA')
     result['productUnitExchangeList'] = []
     for unit in p['productUnitExchangeList']:
         require(all(k in unit for k in UNIT_FIELDS), 'UNIT_SCHEMA')

@@ -17,8 +17,9 @@ the same authorized session and encoding; do not copy cookies through logs or fi
 
 For P9 reads use a single London session across London, CW and RR/Bow.
 Set the target store in the module's scoped request. Keep the authenticated
-parent ID separate from the target ID during verification. Standalone read-only
-[product queries](product-query.md#cookie-login-and-store-identity) can verify
+parent ID separate from the target ID during verification. Standalone
+[product queries](product-query.md#cookie-login-and-store-identity) and the
+[operations runner](operations.md) can verify
 the parent or branch using the authenticated selector immediately after login
 and skip the dashboard and settings pages. The full login below applies to
 other workflows.

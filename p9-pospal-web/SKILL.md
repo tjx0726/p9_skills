@@ -7,9 +7,10 @@ description: >-
   Load as a skill dependency when another workflow needs store and permission
   checks, live product attributes and stock by store, zero-stock multi-spec creation and store copies,
   store prices and full-catalogue Normal price alignment,
-  barcodes, purchasing and stock transfers, members and Games
+  product creation and editing, barcodes, purchase approval and receipt,
+  stock transfers, member CRUD and Games
   interests, price schedules, promotions, coupons and count cards
-  (底层技能、银豹网页后台、London 总店、跨店查询、商品查询、查库存、商品数量、查价、门店售价、条码、多规格创建、Normal会员价全量核对、门店权限、商品规格、采购入库、调货、会员兴趣、调价、优惠券、次卡).
+  (底层技能、银豹网页后台、London 总店、跨店查询、商品查询、查库存、商品数量、查价、门店售价、创建商品、更新商品、条码、多规格创建、Normal会员价全量核对、门店权限、商品规格、采购单、确认采购、采购入库、调货、会员增删改查、会员兴趣、调价单、优惠券、次卡).
   Scope is the web back office; native checkout automation is separate.
 ---
 
@@ -67,6 +68,17 @@ python3 -B .agents/skills/p9-pospal-web/scripts/query_products.py \
   [Product query](references/product-query.md). Stop on rejected access or identity
   mismatch. Never change accounts or replay a login to work around a failure.
   For writes and other operations follow the workflow below.
+
+## Fast operations · 商品、调货、调价、采购、进货、会员
+
+Use the [operations runner](scripts/operations.py) and its
+[job examples and recovery steps](references/operations.md) first for supported
+ordinary products, transfers, scheduled price documents, purchases and member CRUD.
+Use verified business references and the exact user-authorized stage. Default mode
+performs live reads only. Keep scoped JSON jobs private. Use `--apply` only for an
+authorized write. Reuse one London session for reads, with a verified actor for
+each write. Never repeat an uncertain submission. Check the private journal and
+reopen the affected records before further action.
 
 ## Reuse by higher-level skills
 
@@ -130,8 +142,9 @@ caller. A dependency does not extend the user's authorization or account permiss
 ## Workflow for other operations
 
 1. **Establish context.** Apply Access and scope and Direct API. Reuse the current
-   request session or establish the verified owner HTTP session. Independently query
-   `/Setting/Info` and match the expected store/identity. Use the known API's actual
+   request session or establish the verified owner HTTP session. Match the expected
+   store and identity via the runner's authenticated selector or `/Setting/Info`
+   as specified in Access and scope. Use the known API's actual
    result to check access; inspect a page only for an unresolved identity, interaction
    or unknown/drifting contract, following the three-tier order. Keep
    session credentials in memory; report non-sensitive aliases and capability results.

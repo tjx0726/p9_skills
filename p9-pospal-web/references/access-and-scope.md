@@ -39,9 +39,10 @@ add head-office data to a two-shop report or assume a combined stock balance.
 Retain a specifically selected user or session. Check the actual store scope
 returned by each module. Never use a second login to work around a refusal.
 
-For standalone read-only product lookups, the [product helper](product-query.md)
+The [product helper](product-query.md) and [operations runner](operations.md)
 can bind London as the unique parent or verify a single branch by store ID and
-owner account using the authenticated selector. For other operations independently read `/Setting/Info`
+owner account using the authenticated selector. The runner rechecks the actor before
+each submission. For other operations independently read `/Setting/Info`
 and bind its identity/store ID to the expected target in memory.
 A known API's scoped result or refusal establishes
 its actual access outcome; opening its menu is not a prerequisite. Use a browser

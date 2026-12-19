@@ -8,6 +8,10 @@ drifting contract, using lightweight headless first and Tabbit only as the third
 
 ## Read, edit and create
 
+Use [product jobs](operations.md) for ordinary zero-stock creation, exact copies,
+narrow metadata edits and adding barcode aliases. For example, “Update the
+description only” and “只改商品描述，保留原条码和价格” both use `product.update`.
+
 For read-only information or current-price requests, use the bundled
 [Product query script](product-query.md) before recreating request/session code.
 It supports keyword, exact barcode/alias and record-ID modes, and retains distinct

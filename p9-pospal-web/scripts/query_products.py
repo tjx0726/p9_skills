@@ -186,7 +186,7 @@ MAX_BODY = 8 * 1024 * 1024
 
 
 class _QueryConnection:
-    """One sequential HTTPS connection for one private read-only query."""
+    """One sequential HTTPS connection for one private session."""
 
     def __init__(self, origin, jar):
         self.origin, self.jar = origin, jar
@@ -247,6 +247,19 @@ class Session:
                 self.opener.close()
             self.jar.clear()
 
+    def _encode_body(self, relative, form, headers):
+        pairs = form.items() if isinstance(form, dict) else form
+        encoded = []
+        for key, value in pairs:
+            for item in value if isinstance(value, list) else [value]:
+                if not isinstance(item, (str, int, float, bool)):
+                    raise QueryError("FORM_VALUE")
+                encoded.append((key, str(item).lower() if isinstance(item, bool) else item))
+        data = urllib.parse.urlencode(encoded).encode()
+        headers.update({"Origin": self.origin, "X-Requested-With": "XMLHttpRequest",
+                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"})
+        return data
+
     def request(self, relative, form=None, landing_hops=0):
         url = urllib.parse.urljoin(self.origin, relative)
         parsed = urllib.parse.urlsplit(url)
@@ -257,16 +270,7 @@ class Session:
         headers = {"Accept": "application/json,text/html;q=0.9", "Referer": self.origin + "/Product/Manage"}
         data = None
         if form is not None:
-            pairs = form.items() if isinstance(form, dict) else form
-            encoded = []
-            for key, value in pairs:
-                for item in value if isinstance(value, list) else [value]:
-                    if not isinstance(item, (str, int, float, bool)):
-                        raise QueryError("FORM_VALUE")
-                    encoded.append((key, str(item).lower() if isinstance(item, bool) else item))
-            data = urllib.parse.urlencode(encoded).encode()
-            headers.update({"Origin": self.origin, "X-Requested-With": "XMLHttpRequest",
-                            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"})
+            data = self._encode_body(relative, form, headers)
         try:
             try:
                 response = self.opener.open(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=25)

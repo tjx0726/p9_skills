@@ -1,5 +1,8 @@
 # Immediate retail and member price schedules
 
+For a future execution time use the separate [scheduled job](operations.md).
+The immediate helper below can execute the new rule.
+
 Use this contract for an authorized immediate adjustment to existing products and
 existing explicit member-category prices. Product selection, affected stores and
 member categories come from the current task. Installing this helper authorizes no

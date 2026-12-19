@@ -15,6 +15,50 @@ Do not collapse these levels into “tested”. Upgrade evidence only after an a
 authorized run, and describe the result without secrets, real account values, member
 records, cookies, browser endpoints or historical production payloads.
 
+## Operations runner review (2026-12-19)
+
+- [x] **Metadata correctness, Chinese and English discovery, instruction clarity.**
+  Updated the bilingual entry point, domain references and catalog. The
+  [operations reference](operations.md) separates authorized stages, shows
+  private JSON examples, documents inputs and outputs and links existing helpers.
+  Requests for automation do not trigger transactions.
+- [x] **Workflow determinism, weak-model guidance and context efficiency.**
+  Choose a single supported action with explicit scope and identifiers.
+  Reuse the London owner for reads and bind each write actor. Product readers
+  have no mutation route. Existing immediate pricing and variant workflows
+  remain separate. No new sibling skill or third-party dependency is required.
+- [x] **Output language, verification and errors.** Use the request language.
+  A preview is read-only. Each mutation has independent readback and an
+  exclusive operation journal. Unresolved stages block replay. The reference
+  covers privacy, outages, partial progress, uncertain replies and recovery.
+- [x] **Runtime configuration, setup, security and package boundaries.**
+  Python standard library with London time zone data, private store map,
+  existing owner credentials and memory-only sessions. No personal records,
+  login values or captured production payloads in fixtures. Test command from
+  the skill root is `python3 -B -m unittest discover -s tests -p 'test_*.py'`.
+  Existing Node tests use `node --test tests/*.test.cjs`.
+- [x] **Reusable scripts and documentation.** Isolated macOS checks passed
+  on Python 3.11 and 3.15 with 76 tests on each, including 24 new offline tests.
+  Node 26 passed 79 tests. Skill metadata, local links and JSON were checked.
+  An independent offline forward test exercised a partial paid/gift receipt
+  and a destination receipt, including lost responses and replay attempts.
+  Added regression checks for inconsistent open counts, inverted movement
+  quantities and document-number drift on both sides of a transfer.
+- [x] **Bounded live reads.** Used the current authenticated selector,
+  product, purchase, stock-flow, movement and pricing contracts. Checked
+  previews for ordinary creation/edit, transfer submission, future pricing,
+  purchase creation and direct receipt. Reopened waiting, partial and completed
+  orders and both records of a transfer. Read the member category and Games
+  schema and preflighted a synthetic absent member number. No existing
+  member profile was opened. A separate timed run reused one London login
+  for the three-scope barcode check and purchase/configuration reads.
+- [ ] **Cross-model and live-write limits.** No new production write was
+  requested or executed. Simulations establish request and verification logic,
+  not live acceptance, permissions, timing or future execution. Staged receiving,
+  combined transfers, conversion or warehouse branches, financial or entitlement
+  actions and native checkout are outside this runner. No independent automatic
+  discovery, different model family, minimum Python 3.10 or other OS matrix run.
+
 ## London shared-login review (2026-12-19)
 
 - [x] **Scope and instructions.** P9 identified London as the shared read

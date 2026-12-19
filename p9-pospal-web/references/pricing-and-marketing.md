@@ -16,6 +16,9 @@ For a catalogue-wide Normal-versus-default audit or correction, use
 each SKU's own retail amount, handles missing Normal tiers and preserves discount
 mode, salability and other grades across enabled/disabled store records.
 
+For an explicitly scheduled document, use [price.create](operations.md) and
+verify pending state. It never calls the immediate execution endpoint.
+
 For the verified immediate retail/existing-member-tier branch, read
 [Price schedule](price-schedule.md) for the exact Save → readback → Batch contract,
 Python primary and retained Node helpers, private journals and full product checks.

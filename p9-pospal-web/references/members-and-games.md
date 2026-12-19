@@ -2,6 +2,11 @@
 
 ## Member lookup, creation, editing and deletion
 
+Use [member jobs](operations.md) for exact-number queries, ordinary new members,
+basic profile changes, contact changes and reviewed single deletion. The runner
+requires a private output file for customer data. Use the Games adapter below
+for individual interest changes.
+
 Use known member APIs first: `/Customer/LoadCustomerSummary`, `/Customer/LoadCustomersByPage`
 and `/Customer/FindCustomer` within the exact target store/sharing scope. Search only the
 requested scope and independently inspect the matched detail. Member number, business

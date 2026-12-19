@@ -6,6 +6,11 @@ Use applicable verified direct HTTP contracts first. Only an unknown/drifting or
 UI-only branch needs form observation under the headless-then-Tabbit fallback order.
 Historical order IDs and scripts are never a new batch's parameters.
 
+Use [purchase and transfer jobs](operations.md) for the supported ordinary
+branches. “Receive the two paid units and one gift only” and “只入库两件正品和一件赠品”
+both require the existing order's ID, previous paid and gift counts, current
+receipt quantities and cost. Skip all unrelated stages.
+
 ## Purchase creation and confirmation
 
 1. Establish purchase store, supplier, exact SKU mappings, ordered quantities, units,
@@ -184,6 +189,12 @@ used form `stockOrderJson` plus `updateOriginalStockFlowId=true`; the JSON carri
 source/destination IDs, `stockflowTypeNumber="13"`, line `barcode/quantity/buyPrice`,
 valuation/workflow fields and its unique business UID. Preserve actual `needCorfirm`
 and process settings; do not force confirmation off to simplify a transfer.
+
+The 2026-12-19 read-only check also found a type-13 outward linked to a type-12
+inbound. Match `nextStockFlowId`, `prevStockFlowId`, both stores, document numbers
+and line identities. A type-12 row alone cannot distinguish this from procurement.
+The observed movement ledger used the displayed 货流单号 as `linkKey` and a positive
+`updateQuantity` magnitude with separate stockIn and stockOut directions.
 
 Do not run a reverse transfer to hide an uncertain first transfer. A return/reversal
 is a separate authorized operation with its own source/destination and stock check.
