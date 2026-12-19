@@ -123,6 +123,7 @@ Usage: node scripts/query-products.cjs --origin HTTPS_ORIGIN --store BLOCK
   [--enable 1|0] [--page-size 10|20|50|100] [--max-pages 1..100]
 Credentials come from the approved runtime/binding/local source, never arguments.
 JSON includes sellPrice, stock, baseUnitName and stock flags. Null means missing. Exit 2 means incomplete pages.
+For price questions use query_products.py to include promotions and membership terms.
 `;
 
 async function main(args = process.argv.slice(2)) {

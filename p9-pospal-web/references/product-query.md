@@ -1,6 +1,6 @@
 # Read-only product stock, prices and attributes
 
-Prefer [query_products.py](../scripts/query_products.py) for a repeatable lookup.
+Use [query_products.py](../scripts/query_products.py) for prices with discounts.
 The retained [query-products.cjs](../scripts/query-products.cjs) reuses the existing
 Node access/direct helpers and is useful for an authorized Node request context.
 Both follow the bundled access and API contracts. Read [Access and scope](access-and-scope.md)
@@ -88,9 +88,11 @@ python3 -B scripts/query_products.py \
   --product-id "$recordIdA" --product-id "$recordIdB"
 ```
 
-Replace `python3 -B scripts/query_products.py` with `node scripts/query-products.cjs`
-for these single-store commands. Node uses one store per call and the same product
-schema. Both accept English or Chinese search text.
+For a single-store record lookup without promotion enrichment, the retained
+`node scripts/query-products.cjs` supports the common product fields. Both accept
+English or Chinese search text. The Node adapter alone cannot verify discounts.
+When an existing session is required, retain it and apply the read-only checks
+below through its authorized request channel. Do not switch accounts.
 
 `--origin` and `--store` may instead use runtime `POSPAL_URL` / `POSPAL_STORE`.
 `--credential-file` selects an already authorized private file, relative to
@@ -179,6 +181,61 @@ Default page size is 50; supported sizes are 10, 20, 50 and 100. Default maximum
 There is no transactional snapshot: a stable count cannot rule out concurrent
 same-count replacement. Resolve an observed identity conflict with fresh scoped reads.
 
+## Price and discount checks
+
+For “How much is this game?”, “这个商品多少钱？” and price comparisons, check
+current discounts automatically. The Python CLI defaults to `--discounts` for
+keyword, barcode and record-ID lookups. Use `--no-discounts` only when price is
+outside the request. Existing Python library callers retain the raw product
+interface for compatibility. Pass `discounts=True` to `query_chain` or
+`query_products` for any price answer. The [discount matcher](../scripts/product_discounts.py)
+uses the standard library and Europe/London time zone data. Keep the helper
+next to the query script. It performs no login of its own.
+
+1. After identity verification, query each requested store's
+   `POST /Promotion/LoadPromotionsByPage` with `userId`, `status=1`, blank
+   promotion type and keyword. Include all pages, up to 20 pages of 100.
+   The non-expired list can include future and head-office-created offers.
+   A name or barcode search against promotion titles misses group offers.
+2. Share `POST /Promotion/FindPromotion` once per distinct `ruleId`. Verify
+   IDs, creator, assigned stores, enabled state, dates and local hours.
+   For empty assignments require the owner store. Read only the payment labels
+   in `GET /Promotion/Manage` and grade settings in `GET /Customer/Manage`.
+   The Python London path overlaps these reads with the product query using
+   up to four isolated read-only connections sharing the login in memory.
+   No customer search, member number, voucher lookup or checkout is needed.
+3. Match the verified product UID, category, tags and brand, applying exclusions
+   first. Check fixed prices, percentage discounts, stepped offers, second-item
+   offers, spend thresholds and bundle participation. Report channels, member
+   levels, payment restrictions, quantity limits and dates. Only use offers
+   for the requested channel. A rule visible to London can apply only to shops.
+4. Report `sellPrice` first. In `discounts.promotions`, `payPercent=80` means
+   8折 or 20% off. Use a returned fixed price directly. `estimatedUnitPrice`
+   is a rounded estimate under the stated conditions. Avoid applying the
+   percentage to a member price again. Report thresholds, same-item conditions
+   and bundle amounts separately. A bundle price covers the package and a
+   second-item rate applies only to that item. Do not choose a winning rule
+   or assume stacking when several match.
+5. Always give both member prices and promotional activities. Use
+   `discounts.membership.tiers` for each enabled grade before promotions.
+   In fixed-price mode read `price`, including a zero or a `defaultPrice`
+   fallback. In grade-discount mode report `estimatedUnitPrice` at the given
+   rate, including 100% of retail. A retained `storedTierPrice` is a separate
+   configured value. Never silently substitute it for the active rate.
+   Group identical amounts and state explicitly when member prices equal
+   retail. Mark `salable=false` as restricted and `unverified=true` as unknown.
+   An offer available only to one grade is a promotion with conditions and
+   belongs in the promotions section. No personal prices or member records
+   are returned.
+
+Check `discountsCheckedAt` and each item's `discounts.coverage`. With complete
+coverage and no applicable public offer, say so and separately state any
+conditional offers. With partial coverage, retain verified retail and known
+offers and disclose the missing checks in `issues`. Unknown schemas, unresolved
+store scope, complex schedules, unsupported rule types, missing data and failed
+reads must not become “no discount”. Customer-specific coupons, eligibility at
+checkout, payment acceptance and final stacking are outside this read.
+
 ## Output and failure behaviour
 
 Single-store JSON includes `verified`, `complete`, UTC `queriedAt`, search scope/count/pages
@@ -204,12 +261,12 @@ For P9's current selling price use **`sellPrice`**. Do not substitute `RetailPri
 supplier RRP or `buyPrice`, even if those are populated or the current price is zero.
 Currency and sale unit need the tenant/task context; the helper does not invent them.
 Report separate same-name matches with identifying barcodes before choosing a version.
-Native checkout promotions, member prices, client sync and physical scans remain
-outside this product-record query's verification.
+Use the discount check above for member and promotion terms. Actual checkout,
+client synchronization and physical scans require separate evidence.
 
 Exit 0 means all requested reads completed. Exit 1 means input, access, identity,
 transport or schema failure, even if another store succeeded. Exit 2 means incomplete
-page coverage with no other failure. For malformed CLI flags Python uses `ARGUMENTS`,
+page or discount coverage with no other failure. For malformed CLI flags Python uses `ARGUMENTS`,
 while Node uses its `ERR_PARSE_ARGS_*` code. No automatic retries. Stop on rejected
 credentials. For transport errors resolve the cause, confirm the same
 identity and retry a failed read at most once under the parent skill's policy.

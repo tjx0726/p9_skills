@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read live PosPal sellPrice, stock, units, barcodes and status. Python 3.10+."""
+"""Read live PosPal prices, discounts, stock, units, barcodes and status. Python 3.10+."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -470,17 +471,63 @@ def _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages):
     return ids
 
 
+def _promotion_data(session, stores):
+    """Only the four pricing routes are allowed in these read-only workers."""
+    import product_discounts as discounts
+    local = threading.local()
+    readers = []
+    denied = threading.Event()
+
+    def read(path, form=None):
+        if not hasattr(local, "reader"):
+            borrowed = session.opener if session.jar is None else None
+            reader = Session(session.origin, session.user_id, borrowed, keep_alive=True)
+            reader.GET, reader.POST = discounts.GET, discounts.POST
+            if session.jar is not None:
+                for cookie in session.jar:
+                    reader.jar.set_cookie(copy(cookie))
+            readers.append(reader)
+            local.reader = reader
+        if denied.is_set():
+            raise QueryError("ACCESS_OR_SESSION")
+        try:
+            return local.reader.request(path, form)
+        except QueryError as exc:
+            if exc.code == "ACCESS_OR_SESSION":
+                denied.set()
+            raise
+
+    try:
+        return discounts.load(read, stores, workers=4 if session.jar is not None else 1)
+    finally:
+        for reader in readers:
+            reader.close()
+
+
+def _apply_discounts(result, products, catalog):
+    import product_discounts as discounts
+    instant = datetime.now(discounts.LONDON)
+    result["discountsCheckedAt"] = instant.isoformat(timespec="seconds")
+    for row, source in zip(result["products"], products, strict=True):
+        terms = discounts.evaluate(source, catalog, instant)
+        row["discounts"] = terms
+        if terms["coverage"] != "complete":
+            result["complete"] = False
+
+
 def query_products(origin, expected_user_id, product_ids=(), keyword=None, barcode=None, enable="1", page_size=50,
-                   max_pages=20, credentials=None, opener=None):
+                   max_pages=20, credentials=None, opener=None, *, discounts=False):
     ids = _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages)
     if credentials is None and opener is None:
         raise QueryError("QUERY_SETUP_REQUIRED")
     session = (_OwnerQuerySession(origin, expected_user_id, keep_alive=True) if opener is None
                else Session(origin, expected_user_id, opener))
-    return _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages)
+    return _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages,
+                          check_discounts=discounts)
 
 
-def _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages):
+def _query_session(session, credentials, ids, keyword, barcode, enable, page_size, max_pages,
+                   *, check_discounts=False, discount_inputs=None):
     try:
         if credentials is not None:
             session.login(credentials)
@@ -491,6 +538,8 @@ def _query_session(session, credentials, ids, keyword, barcode, enable, page_siz
             # search() checks the target before and after paging.
             search = session.search(keyword if keyword is not None else barcode, enable, page_size, max_pages)
         products = []
+        if check_discounts:
+            discount_inputs = []
         for record in search["records"]:
             # Each detail independently binds userId, record ID and the listed UID.
             product = session._read_product(record["id"])
@@ -510,11 +559,20 @@ def _query_session(session, credentials, ids, keyword, barcode, enable, page_siz
                     row[key] = exact_id(row[key])
             row["productExtBarcodes"] = [{"extBarcode": item.get("extBarcode")} for item in aliases] if isinstance(aliases, list) else None
             products.append(row)
+            if discount_inputs is not None:
+                # Keep only the matching fields in memory. No raw DTOs in output.
+                discount_inputs.append({k: product[k] for k in (
+                    "uid", "userId", "enable", "sellPrice", "categoryUid", "category", "productTags",
+                    "productCommonAttribute", "customerPrices", "customerPrice", "isCustomerDiscount"
+                ) if k in product})
         result = {"verified": True, "complete": search["complete"],
                   "queriedAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"), "products": products}
         if not ids:
             result["search"] = {"keyword": keyword if keyword is not None else barcode, "enable": enable,
                                 "totalRecord": search["totalRecord"], "pages": search["pages"]}
+        if check_discounts and products:
+            _apply_discounts(result, discount_inputs, _promotion_data(session, [session.user_id]))
+            session.confirm_store()
         return result
     finally:
         session.close()
@@ -537,7 +595,7 @@ def _store_results(targets, lookup, workers):
 
 
 def query_chain(origin, parent_id, credentials, targets, product_ids=(), keyword=None, barcode=None,
-                enable="1", page_size=50, max_pages=20):
+                enable="1", page_size=50, max_pages=20, *, discounts=False):
     """One configured parent login for a read-only batch, even for a single branch."""
     ids = _query_ids(product_ids, keyword, barcode, enable, page_size, max_pages)
     targets = {label: exact_id(uid) for label, uid in targets.items()}
@@ -547,12 +605,26 @@ def query_chain(origin, parent_id, credentials, targets, product_ids=(), keyword
     try:
         parent.login(credentials)
         visible = parent.parent_scope(targets)
+        inputs = {label: [] for label in targets} if discounts else {}
 
         def lookup(label):
             reader = _ChainTarget(parent, targets[label], visible)
-            return _query_session(reader, None, ids, keyword, barcode, enable, page_size, max_pages)
+            return _query_session(reader, None, ids, keyword, barcode, enable, page_size, max_pages,
+                                  discount_inputs=inputs.get(label))
 
-        result = _store_results(targets, lookup, workers=3)
+        if discounts and visible:
+            # Product paging and promotion lists start together after one verified login.
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending = pool.submit(_promotion_data, parent, visible)
+                result = _store_results(targets, lookup, workers=3)
+                catalog = pending.result()
+            for label in targets:
+                scoped = result if len(targets) == 1 else result["stores"][label]
+                if scoped["verified"] and scoped["products"]:
+                    _apply_discounts(scoped, inputs[label], catalog)
+                    result["complete"] = result["complete"] and scoped["complete"]
+        else:
+            result = _store_results(targets, lookup, workers=3)
         if parent.parent_scope(targets) != visible:
             raise QueryError("STORE_MISMATCH")
         return result
@@ -614,6 +686,8 @@ def main(argv=None):
     parser.add_argument("--enable", default="1")
     parser.add_argument("--page-size", type=int, default=50)
     parser.add_argument("--max-pages", type=int, default=20)
+    parser.add_argument("--discounts", action=argparse.BooleanOptionalAction, default=True,
+                        help="Check discounts with prices (default). Use --no-discounts only for non-price lookups.")
     args = parser.parse_args(argv)
     origin = args.origin or os.environ.get("POSPAL_URL")
     blocks = args.store or [os.environ.get("POSPAL_STORE")]
@@ -631,13 +705,14 @@ def main(argv=None):
     def lookup(block):
         credentials = resolve_credentials(block, project, args.credential_file)
         return query_products(origin, targets[block], args.product_id, args.keyword, args.barcode,
-                              args.enable, args.page_size, args.max_pages, credentials=credentials)
+                              args.enable, args.page_size, args.max_pages, credentials=credentials, discounts=args.discounts)
 
     if login is not None:
         block, parent_id = login
         credentials = resolve_credentials(block, project, args.credential_file)
         result = query_chain(origin, parent_id, credentials, targets, args.product_id,
-                             args.keyword, args.barcode, args.enable, args.page_size, args.max_pages)
+                             args.keyword, args.barcode, args.enable, args.page_size, args.max_pages,
+                             discounts=args.discounts)
     else:
         result = _store_results(targets, lookup, workers=2)
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -6,11 +6,11 @@ description: >-
   then a configured lightweight headless browser, then Tabbit control when needed.
   Load as a skill dependency when another workflow needs store and permission
   checks, live product attributes and stock by store, zero-stock multi-spec creation and store copies,
-  store prices and full-catalogue Normal price alignment,
+  store prices with current discounts and full-catalogue Normal price alignment,
   product creation and editing, barcodes, purchase approval and receipt,
   stock transfers, member CRUD and Games
   interests, price schedules, promotions, coupons and count cards
-  (底层技能、银豹网页后台、London 总店、跨店查询、商品查询、查库存、商品数量、查价、门店售价、创建商品、更新商品、条码、多规格创建、Normal会员价全量核对、门店权限、商品规格、采购单、确认采购、采购入库、调货、会员增删改查、会员兴趣、调价单、优惠券、次卡).
+  (底层技能、银豹网页后台、London 总店、跨店查询、商品查询、查库存、商品数量、查价、价格、折扣、促销、会员价、门店售价、创建商品、更新商品、条码、多规格创建、Normal会员价全量核对、门店权限、商品规格、采购单、确认采购、采购入库、调货、会员增删改查、会员兴趣、调价单、优惠券、次卡).
   Scope is the web back office; native checkout automation is separate.
 ---
 
@@ -39,7 +39,12 @@ store filter and verify the returned store or record ownership. If a view is
 account-only, access is denied or a store is missing, report that limitation.
 Read visibility gives no authority to write or to switch identities on failure.
 
-## Quick lookup · 查库存、售价、条码
+## Quick lookup · 查库存、售价、折扣、条码
+
+**Every price lookup covers both member prices and promotions (会员价格和促销活动),
+even if the user asks only “多少钱？”**
+Use the Python CLI's default price and discount check. For stock or barcode alone,
+add `--no-discounts`. Keep discounts on for mixed price and stock questions.
 
 For a read-only product question, use one live query for all requested attributes.
 Reuse an available authorized request context via [Product query](references/product-query.md).
@@ -62,8 +67,19 @@ python3 -B .agents/skills/p9-pospal-web/scripts/query_products.py \
 - Check `verified` and `complete` per store. Use `sellPrice` for P9 retail and `stock`
   for recorded inventory. Preserve zero. Treat missing values as unknown. Flag
   untracked or virtual stock and keep same-name SKUs separate by barcode.
-  Report only requested attributes. Never use `totalRecord` as units on hand.
+  Never use `totalRecord` as units on hand.
   Name and barcode searches default to enabled records. Use `--enable 0` for disabled records.
+- Lead with retail, then give the pre-promotion member prices from
+  `discounts.membership` by grade. Group identical amounts and explicitly say
+  when member prices equal retail. Flag unverified or restricted grades.
+- Report `discounts.promotions` separately, including member-only promotions.
+  State the offer, eligibility, payment,
+  channel and any threshold, with the expiry when relevant. Separate staff and
+  member offers from public pricing. Label calculated prices as estimates. Do
+  not stack discounts or present a bundle total as the single-item price.
+- Only report no matching offer for the checked scope when discount coverage
+  is complete. If partial, give verified prices and conditions and flag what
+  remains unknown. See [discount checks](references/product-query.md#price-and-discount-checks).
 - For setup, unusual stock flags, partial results or errors, see
   [Product query](references/product-query.md). Stop on rejected access or identity
   mismatch. Never change accounts or replay a login to work around a failure.

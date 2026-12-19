@@ -56,6 +56,10 @@ missing contracts with observation; do not replay old tests or generalize state 
 
 ## Discounts, special prices and stepped offers
 
+For a customer price question, use the read-only
+[product discount check](product-query.md#price-and-discount-checks) together with
+the current store price. No rule editor or promotion write is needed.
+
 The official [older discount/special-price guide](https://blog.pospal.cn/kb/2195)
 uses `营销 → 促销活动 → 打折/特价`. The [new stepped-offer guide](https://blog.pospal.cn/kb/28774)
 uses the marketing toolbox's `梯度优惠` card/search. If no applicable verified API

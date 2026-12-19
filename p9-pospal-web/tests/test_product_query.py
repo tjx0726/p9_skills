@@ -15,6 +15,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 spec = importlib.util.spec_from_file_location("product_query", ROOT / "scripts/query_products.py")
 q = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(q)
@@ -139,6 +140,7 @@ class SharedLoginTests(unittest.TestCase):
         self.rows = [{"id": 100, "isParent": 1, "account": "FAKE-OWNER"},
                      {"id": 101, "isParent": 0}, {"id": 102, "isParent": 0}]
         self.after, self.wrong_detail, self.denied = None, False, False
+        self.broken_discounts = False
         test = self
 
         class ChainConnection:
@@ -174,12 +176,32 @@ class SharedLoginTests(unittest.TestCase):
                     return Response(url, {"successed": True, "stores": rows})
                 if path == "/Product/LoadProductSummary":
                     return Response(url, {"successed": True, "totalRecord": 1})
+                if path == "/Customer/Manage":
+                    return Response(url, '<script>var categorys = [{"userId":"100","uid":"201","txtUid":"201",'
+                                    '"enable":1,"name":"Example","discount":100,"discountType":0,'
+                                    '"IsExistCustomerCategoryDiscount":false}];</script>')
+                if path == "/Promotion/Manage":
+                    return Response(url, '<script>var limitPaymentMethodOptions = [];</script>')
+                if path == "/Promotion/LoadPromotionsByPage":
+                    test.assertEqual(form['status'], '1')
+                    content = '<tr data="601" data-ruleuserid="100"></tr>'
+                    return Response(url, dict(successed=True, totalRecord=1, contentView=content))
+                if path == "/Promotion/FindPromotion":
+                    test.assertEqual(form, {"ruleId": "601"})
+                    rule = dict(uid="602", txtUid="602", id="601", name="Example", type="PromotionProductDiscount",
+                                userId="100", enable=1, assignUserIds=["101","102"], forRShop=True, forEShop=False,
+                                forCustomer=False, customercategorys=[], enjoyCustomerDiscount=False,
+                                startDatetime="2000-01-01 00:00:00", endDatetime="2100-01-01 00:00:00")
+                    return Response(url, dict(successed=not test.broken_discounts, promotionRule=rule,
+                        productRules=[dict(promotionRuleUid="602", userId="100", productUid="9007199254740999",
+                                           discountType=1,discount=90)]))
                 if path == "/Product/LoadProductsByPage":
                     return Response(url, {"successed": True, "contentView": f'<tr data="{store}0" data-uid="9007199254740999"></tr>'})
                 if path == "/Product/FindProduct":
                     target = form["productId"][:-1]
                     return Response(url, {"successed": True, "product": {
                         "id": form["productId"], "uid": "9007199254740999", "barcode": "001",
+                        "customerPrices": [], "isCustomerDiscount": 1, "enable": 1,
                         "userId": "100" if test.wrong_detail else target, "stock": int(target) - 100,
                         "sellPrice": int(target) - 90, "name": "Test"}})
                 raise AssertionError("unexpected route")
@@ -213,6 +235,27 @@ class SharedLoginTests(unittest.TestCase):
             self.assertEqual(self.calls.count(("/account/SignIn", None)), 1)
             self.assertEqual(self.calls.count(("/Account/LoadSubStoresWithGradeDDLJson", None)), 2)
             self.assertEqual(sum(p == "/Product/FindProduct" for p, _ in self.calls), 3)
+            self.assertEqual(sum(p == "/Promotion/FindPromotion" for p, _ in self.calls), 1)
+            self.assertEqual(sum(p == "/Customer/Manage" for p, _ in self.calls), 1)
+            self.assertEqual(stores["london"]["products"][0]["discounts"]["promotions"], [])
+            for store in ("cw", "bow"):
+                terms = stores[store]["products"][0]["discounts"]
+                self.assertEqual(terms["promotions"][0]["percentOff"], 10)
+
+    def test_failed_promotion_detail_keeps_retail_and_flags_incomplete(self):
+        self.broken_discounts = True
+        result = q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, barcode="001", discounts=True)
+        self.assertTrue(result["verified"])
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["products"][0]["sellPrice"], 11)
+        self.assertEqual(result["products"][0]["discounts"]["issues"], ["PROMOTION_DETAIL_UNVERIFIED"])
+
+    def test_stock_only_skips_promotion_and_membership_requests(self):
+        result = q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101", "bow": "102"},
+                               keyword="Test", discounts=False)
+        self.assertTrue(result["complete"])
+        self.assertNotIn("discounts", result["stores"]["cw"]["products"][0])
+        self.assertFalse(any(p.startswith(("/Promotion/", "/Customer/")) for p,_ in self.calls))
 
     def test_single_branch_omits_parent_and_other_branch(self):
         result = q.query_chain(ORIGIN, "100", FAKE_ACCESS, {"cw": "101"}, barcode="001")
@@ -372,7 +415,8 @@ class ProductQueryTests(unittest.TestCase):
             args = ["--project-dir", temp, "--store-map", path.name, "--store", "b", "--store", "a", "--keyword", "样本"]
             ready = threading.Barrier(2, timeout=3)
 
-            def lookup(origin, store, *args, credentials):
+            def lookup(origin, store, *args, credentials, discounts):
+                self.assertTrue(discounts)
                 self.assertEqual(origin, "https://example.pospal.cn")
                 self.assertEqual(credentials["account"], {"100": "FAKE-A", "200": "FAKE-B"}[store])
                 ready.wait()
@@ -448,6 +492,28 @@ class ProductQueryTests(unittest.TestCase):
         with self.assertRaises(q.QueryError):
             q.Session(ORIGIN, "100", urllib.request.build_opener())
         q.Session(ORIGIN, "100", urllib.request.build_opener(q.NoRedirect())).close()
+
+    def test_discount_failure_with_borrowed_identity_does_not_relogin_or_reveal_response(self):
+        thread = threading.get_ident()
+        calls = []
+
+        class Borrowed(Service):
+            def open(self, request, timeout):
+                path = urllib.parse.urlsplit(request.full_url).path
+                if path.startswith(("/Promotion/", "/Customer/")):
+                    calls.append((path,threading.get_ident()))
+                    return Response(request.full_url, "FAKE-PRIVATE-RESPONSE", 403)
+                return super().open(request,timeout)
+
+        service = Borrowed()
+        service.signed_in = True
+        data = q.query_products(ORIGIN, "100", product_ids=["321"], opener=service, discounts=True)
+        self.assertEqual(calls, [("/Promotion/LoadPromotionsByPage",thread)])
+        self.assertTrue(data["verified"])
+        self.assertFalse(data["complete"])
+        self.assertEqual(data["products"][0]["sellPrice"], 0)
+        self.assertNotIn("FAKE-PRIVATE",json.dumps(data))
+        self.assertFalse(any("signin" in path.lower() for path,_,_ in service.calls))
 
     def test_transport_failure_is_once_sanitized_and_oversize_is_rejected(self):
         class Broken:

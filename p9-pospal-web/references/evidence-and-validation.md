@@ -15,6 +15,43 @@ Do not collapse these levels into “tested”. Upgrade evidence only after an a
 authorized run, and describe the result without secrets, real account values, member
 records, cookies, browser endpoints or historical production payloads.
 
+## Price and discount review (2026-12-19)
+
+- [x] **Metadata, language and routing.** Updated English and Chinese discovery
+  terms, examples and the catalog. The [price check](product-query.md#price-and-discount-checks)
+  now includes promotions and membership terms by default in the Python CLI.
+  Product-only callers keep their documented interface. Node retains the base
+  product schema. Report retail first and distinguish customer eligibility,
+  bundle prices and estimates in the user's language.
+- [x] **Workflow, efficiency and error handling.** One London owner login
+  supports parallel authorized store reads and distinct promotion details.
+  Independently verify each store, record, assignment and current schedule.
+  Partial promotion coverage preserves the verified retail record and exits
+  with code 2. The stock-only path skips the extra requests.
+- [x] **Security, runtime and dependencies.** Standard library with London
+  time zone data. Reuse the configured store map and isolated in-memory
+  sessions. Pricing workers use four read-only routes. No checkout, saved
+  authentication state, individual customer data or sibling skill dependency.
+- [x] **Bounded live verification.** Both shops returned two matching SKUs.
+  The active-list requests returned 11 and 14 non-expired offers, with 14
+  distinct detail IDs across the two lists. Confirmed a matching grade-only
+  percentage rule and payment condition separately from the matching
+  pre-promotion retail amounts across seven enabled grades. Checked fixed price,
+  stepped discount, category exclusion, product tag and bundle structures.
+  No promotion was edited and no sale was simulated in the live system.
+- [x] **Package and regression checks.** Isolated Python 3.11 and 3.15 runs
+  passed 92 tests each. Node 26 passed 79 tests including common record
+  parity. Metadata validation and local link checks passed. Synthetic tests
+  cover exact UIDs, grade privacy, store scopes, eligibility, thresholds,
+  excluded categories, time, incomplete reads and single-login reuse. Grade
+  tests include rates of 100%, general fallback, restricted sales and partial
+  coverage without discarding other verified prices or promotions.
+- [ ] **Remaining coverage.** Second-item and spend-threshold branches are
+  form-derived and tested offline. Unsupported schedules or rule types remain
+  partial. Individual vouchers, native checkout and stacking outcomes were
+  not verified. Other operating systems, minimum Python 3.10, a second model
+  family and automatic discovery were not tested.
+
 ## Operations runner review (2026-12-19)
 
 - [x] **Metadata correctness, Chinese and English discovery, instruction clarity.**
