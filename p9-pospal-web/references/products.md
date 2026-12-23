@@ -92,7 +92,12 @@ and verify source/default preservation, category/customer membership bindings an
 cross-store UIDs. Their price setup applies to new variants. Use the existing
 [Price schedule](price-schedule.md) helpers for later changes to existing SKUs.
 
-Historical new multi-spec saves carried `productsJson`, `caseproductsJson`,
+For new independently stocked boxes and packs, use the separate
+[retail assembly workflow](#retail-assembly-and-unpacking). Keep multi-spec
+grouping optional. The ordinary variant helper excludes existing conversion
+groups. Never strip links from a source record to pass its checks.
+
+Historical multi-spec saves with embedded conversion carried `productsJson`, `caseproductsJson`,
 `specProductOrders` and `isMulColorSize=false`. Packaging links contained:
 
 ```text
@@ -108,12 +113,29 @@ the relationship is not a price ratio. Read `moreSpecProducts` and `caseproductI
 from the independent product detail. Unit mappings such as `productUnitExchangeList`
 do not by themselves prove that a multi-spec or assembly relation exists.
 
-`/Product/LoadCaseProductWithItems` and `/Product/SaveCaseProduct` provide the known
-existing-pack relationship route. The separate `/Product/CaseProductItem` page is a
-fallback for observing an unresolved configuration contract. Use the current mode
-and verified request, not a
-guessed `isCaseProduct` flag. Avoid multiple competing parent packs for one small SKU
-without understanding the current selection behavior.
+### Retail assembly and unpacking
+
+1. Verify the target store on each read. Check `/Product/IsUseCaseProductItemForRetail`
+   and the assembly list from `/Product/LoadCaseProductWithItems` for that store.
+   Confirm `isCaseProductItemForRetail=true` and two independently tracked SKUs
+   before setting up 新版组装拆分. If the mode is legacy, unclear or inconsistent
+   with the required stock model, report the affected store and hold that link.
+   Do not infer mode from a group, a ratio or a product flag alone.
+2. Read both product details, unit UIDs, balances and relevant stock history.
+   Compare the assembly list with any conversion in `caseproductItems` and the
+   multi-spec view. A matching entry shown twice can describe one link. Check
+   for conflicting or reversed links and competing parents. Reuse an exact match.
+3. For a missing authorized link, use the verified `/Product/SaveCaseProduct`
+   contract once with the store's box as parent, pack as child, their actual units
+   and the confirmed positive pack count. Leave multi-spec quantity conversion
+   off during new SKU creation. If the contract is unclear, inspect the store's
+   `/Product/CaseProductItem` form through the approved fallback.
+4. Independently reload the list and both details. Verify direction, factor,
+   unchanged prices, separate balances, no new movements and preserved unrelated
+   links. Report residual conflicts separately. A rule readback does not establish
+   automatic checkout behaviour. Check the [documented prerequisites](https://blog.pospal.cn/kb/193),
+   including `商品库存小于0禁售`, before claiming automatic unpacking is available.
+   Leave the setting unchanged during product setup.
 
 ## Two different inventory strategies
 
@@ -126,7 +148,9 @@ In historical source/page inspection, the minimum-unit path used `attribute9="5"
 and a store setting which can migrate/clean existing relationships. This branch's
 live sales/refunds were not established by traditional unpack tests. Do not set the
 flag, flip the store setting or migrate relations as a shortcut to add one package.
-Read the current configuration and choose the already active strategy.
+Read the current configuration to explain existing records. If the requested stock
+model differs, report the incompatibility. Account migration and stock reconciliation
+require separate scope.
 
 The relationship API save proves configuration only. For requested web assemble/unpack
 execution, prefer an already verified web execution contract. If none is known, inspect

@@ -12,6 +12,13 @@ Its execution parameters, private originals, real IDs/accounts and business scri
 are not bundled. Current user corrections override the older supplier-specific
 “changed package implies new spec” shortcut.
 
+## Booster regression case P6
+
+Use the [mixed-mode fixture](../tests/scenarios.json) to check new packaging links.
+Only the missing retail rule should be added. Preserve existing grouping, reuse
+the correct retail link and flag the legacy store even when its ratio matches.
+P6 was added after the seven historical simulations below.
+
 ## Verification record — 2026-11-27
 
 An independent evaluator used the current inherited Codex model/settings, an isolated

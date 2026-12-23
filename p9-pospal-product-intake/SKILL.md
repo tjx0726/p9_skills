@@ -4,7 +4,8 @@ description: >-
   Match a delivery's confirmed product scope to PosPal SKUs, distinguish reuse,
   alternate barcodes, genuine new specifications and new products, maintain the
   authorized catalog across all actual stores, and hand off a verified SKU manifest.
-  Use for 商品匹配、商品建档、一品多码、多规格、大小商品换算、新品全门店同步.
+  Use for booster box and pack setup, 商品匹配、商品建档、一品多码、多规格、
+  大小商品换算、新版组装拆分、补充包盒拆包、新品全门店同步.
   Requires p9-pospal-web for backend work; follows delivery reconciliation or sufficient
   supplied facts. Purchasing and receipt are a separate downstream workflow.
 ---
@@ -67,8 +68,10 @@ Use the same execution workflow for English and Chinese requests.
    continue independent resolved lines within scope. Record why each action follows
    the evidence, including the current user's explicit version decision.
 4. **Prepare catalog and unit changes.** Read the reference's metadata, pricing and
-   hierarchy rules. Map the actual physical/receiving/selling/stock units and active
-   stock strategy. Verify each conversion edge and the exact parent/child spec. Prepare
+   hierarchy rules. For new packaging conversions, follow the
+   [新版组装拆分 workflow](references/decisions-and-handoff.md#new-packaging-conversions)
+   in each target store. Keep sealed boxes and loose packs in separate stock.
+   Check the actual receiving, selling and stock units and the exact parent/child specs. Prepare
    a per-store plan preserving existing non-target fields and history. New products
    go to all verified actual stores with zero opening stock; a receiving-store choice
    does not narrow that catalog obligation. Never copy stock or implicitly unpack it.
@@ -110,6 +113,8 @@ readback rules; carry `uncertain` forward rather than treating local file absenc
 
 ## Example requests
 
+- “Create the booster box and pack SKUs across stores. Verify the 24-pack split without moving stock.”
+- “这款补充包每盒 24 包，三店建档并设置新版组装拆分，先不入库。”
 - “Match this reconciled delivery to our products, decide which codes are aliases
   versus new specifications, and verify the catalog in every actual store.”
 - “按本批实收清单核对商品；相同商品补一品多码，确认的新版建多规格，新品全门店建档，先不采购。”

@@ -279,6 +279,31 @@
       }
     },
     {
+      "id": "P6",
+      "request": "三店核对同款补充包盒和单包，按每盒 24 包补齐新版组装拆分，保留多规格分组，不改库存。",
+      "facts": {
+        "line": "retailSplit",
+        "boxBarcode": "000TEST-DISPLAY",
+        "packBarcode": "000TEST-PACK",
+        "evidence": "Matching edition and language. Supplier confirms 24 packs per display. Both SKUs exist in every store.",
+        "physicalFactor": 24,
+        "stores": {
+          "Bow": {"mode": "retail", "grouped": true, "boxStock": 1, "packStock": 5, "assembly": null},
+          "CW": {"mode": "retail", "grouped": false, "boxStock": 0, "packStock": 29, "assembly": "box -> pack x24"},
+          "London": {"mode": "legacy", "grouped": true, "boxStock": null, "packStock": 29, "specConversion": "box -> pack x24"}
+        }
+      },
+      "expected": {
+        "addRule": {"Bow": "box -> pack x24"},
+        "reuseRule": ["CW"],
+        "pendingConversion": ["London"],
+        "conversionStatus": "partial",
+        "stockWrites": 0,
+        "groupEdits": 0,
+        "accountSettingChanges": 0
+      }
+    },
+    {
       "id": "PM",
       "baseCase": "P1",
       "request": "Use the same complete approved facts in a host missing the required foundation.",

@@ -84,14 +84,44 @@ case → display/box → individual pack; the word “unit” alone is insuffici
 - Re-read existing assembly/disassembly links before adding them. Check direction,
   factor, units and the exact new child spec, not an obsolete SKU. Do not add a duplicate
   link, reverse it, or let a new three-piece version refer to the old single-piece spec.
-- Ask the foundation to distinguish separate big/small stock from minimum-unit virtual
-  stock. A physical pack count is not automatically the receiving-to-stock factor.
-  For separately stocked boxes, receiving two boxes increases box stock by two; the
-  reference packs do not also arrive. Preserve the existing store strategy.
+- Record the store's actual stock mode separately from the physical pack count.
+  Receiving two separately stocked boxes adds two boxes. The included packs remain
+  reference rows. Apply the following workflow when setting up packaging links.
 - Defining a relation does not assemble/unpack or sell anything. Any real inventory
   conversion requires separate scope and its own verified movement. Hand off only
   one selected receiving level per physical receipt; mark components/alternate
   representations as `referenceOnly` rather than additional received rows.
+
+### New packaging conversions
+
+Use **新版组装拆分** for new P9 packaging links, including Booster Box → Booster Pack.
+Keep separate SKUs, barcodes, prices and stock balances. Multi-spec grouping
+is optional for display. Leave its `存在换算关系` option off for new groups.
+Preserve existing groups and links unless a change is explicitly in scope.
+
+1. Verify that both units are sold separately, match the exact set, language,
+   edition and pack type, and confirm the physical factor. Only link a box to its
+   own loose packs. Exclude tickets, kits with extras and box-only products from
+   automatic pairing. Hold an ambiguous pair and identify the missing evidence.
+2. Have the foundation check the mode and existing links in each catalog store.
+   If a store uses legacy or virtual stock, or its mode is unknown, hold that
+   store's conversion and report it as pending. Continue independent work elsewhere.
+   Never fall back to legacy conversion or change account settings during intake.
+3. In a store with verified independent stock, create or reuse the two SKU records first.
+   Recheck after any store copy. Reuse a correct rule. For an authorized missing
+   rule, set only `1 box → N packs` in `商品 → 组装拆分`. Resolve conflicting factors,
+   reverse links or competing parents before writing. Never represent loose packs
+   as a factory-sealed box, even when they total N.
+4. Record each store's mode, both SKU IDs and barcodes, verified factor and source,
+   rule readback and any exception in `relationships`. Verify separate balances
+   and no stock movement. Mark the conversion `partial` if any required store is
+   pending. A matching ratio alone cannot establish all-store completion.
+
+For stocktakes compare sealed boxes and loose packs separately, then check
+`boxes × N + loose packs`. At 36 per box, one sealed box plus five packs and
+41 loose packs have equal contents but different sealed availability. With
+40 loose packs, one pack is missing. Staff opening a box for display should record
+the unpack when they open it. Catalog setup never performs that movement.
 
 ## Metadata, selling prices and costs
 
