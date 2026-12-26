@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Use p9-pospal first for every operation. Check current capabilities before
-using this helper for authorized gaps. Prepare ordinary zero-stock variants
-in an existing group offline. Use --apply only for a separately authorized creation."""
+"""Use p9-pospal first for every operation. Check capabilities when current.
+If the update check or upgrade fails, continue with an authorized fallback.
+Prepare ordinary zero-stock variants in an existing group offline.
+Use --apply only for a separately authorized creation."""
 import copy
 import hashlib
 import json

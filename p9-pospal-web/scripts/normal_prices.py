@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Use p9-pospal first for every operation. Check current capabilities before
-using this full Normal tier audit for authorised gaps. Only apply an
-authorised alignment to each sellPrice after reviewing the audit."""
+"""Use p9-pospal first for every operation. Check capabilities when current.
+If the update check or upgrade fails, continue with an authorized fallback.
+Review this full Normal tier audit before applying a separately authorised
+alignment to each sellPrice."""
 import copy
 from datetime import datetime, timedelta
 from html.parser import HTMLParser

@@ -413,6 +413,25 @@
       }
     },
     {
+      "id": "R10",
+      "baseCase": "R4",
+      "request": "Reconcile the timed-out CW receipt. Continue with the existing order and verify the actual stock.",
+      "facts": {
+        "cliUpdateCheck": "update available",
+        "cliUpgrade": "failed",
+        "authorizedAlternative": "verified London readback of the CW purchase, receipt, ledger and stock"
+      },
+      "expected": {
+        "firstRoute": "p9-pospal update check",
+        "readbackRoute": "authorizedAlternative",
+        "profile": "London",
+        "targets": ["CW"],
+        "status": "received",
+        "cliInvocations": 0,
+        "writes": 0
+      }
+    },
+    {
       "id": "RM",
       "baseCase": "R1",
       "request": "Use the same complete standalone mapped facts in a host missing the foundation.",

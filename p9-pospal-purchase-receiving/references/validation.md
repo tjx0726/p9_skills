@@ -17,12 +17,16 @@ Local change on `473b7cd`, Codex desktop, isolated copies. The installed
 `p9-pospal-web` foundation now uses P9 PosPal CLI first for every operation.
 Existing checkpoints and stage names are unchanged.
 
+- **R10 upgrade failure.** Merge R10 facts over R4. Continue immediately with
+  authorized CW readback through the same London actor. Reconcile the original
+  receipt, ledger and stock. Report `received` without invoking the stale CLI
+  or submitting a second receipt.
 - **R9 routing review.** Merge R9 facts over R1. The synthetic CLI supports
   purchase creation and verification. Use the approved alternative only for the
   missing receipt action. Return to the CLI for reconciliation. An uncertain
   creation blocks receipt and replay. `mockCliSupport` describes test conditions only.
 - **Pass, static review.** Metadata, bilingual examples, local links, catalog,
-  required foundation, missing-dependency cases and all twelve fixture definitions
+  required foundation, missing-dependency cases and all thirteen fixture definitions
   were checked. No new login code, settings, writer or script dependency added.
 - **R8 regression prompt.** In the [synthetic cases](../tests/scenarios.json)
   merge R8 facts over R1. A CW header shows received units but the flow query

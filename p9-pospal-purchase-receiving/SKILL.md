@@ -34,10 +34,11 @@ Use the same execution workflow for English and Chinese requests.
 - **Required foundation:** load installed `p9-pospal-web` via host discovery or
   `$p9-pospal-web`. Apply its P9 PosPal CLI (`p9-pospal`) guide first, then its
   stock-flow and product guidance. Pass only authorized stores, stage, objects,
-  units, fields, source pointers and non-secret checkpoint. Check current CLI
-  capabilities and command help before each stage. Use it first for execution
-  and independent verification. Keep permissions, exact IDs, protected fields
-  and recovery checks. Limit alternatives to an authorized gap or unavailable CLI.
+  units, fields, source pointers and non-secret checkpoint. When the CLI is
+  available, check capabilities and command help before each stage. Use it
+  first for execution and independent verification. Keep permissions, exact IDs,
+  protected fields and recovery checks. Limit alternatives to an authorized gap
+  or unavailable CLI.
   Expect real record IDs/numbers, actual state/line quantities, stock deltas and gaps.
   If the foundation is missing/incompatible, pause backend work and explain its
   installation route.
@@ -45,7 +46,10 @@ Use the same execution workflow for English and Chinese requests.
   permitted, download from the public [P9 PosPal repository](https://github.com/tjx0726/p9_pospal)
   before first use. **Before every use**, have `p9-pospal-web` compare the
   installed CLI or checkout with the latest `main` commit. Apply and verify
-  any update before invoking the CLI. Never use a stale or unverified copy.
+  any update before invoking the CLI. If the update check, update or revision
+  verification fails, skip the CLI and continue immediately through the
+  foundation's authorized fallback. Preserve the same actor, store scope and
+  safety checks. Never use a stale or unverified copy.
 - **Upstream prerequisite:** load installed `p9-incoming-delivery-processing` when
   actual receipt evidence still needs reconciliation; give it the supplier/store/date
   and source pointers and expect a reconciled manifest. Complete supplied manifests
@@ -121,9 +125,9 @@ readback basis. Retain material unresolved fields and accepted side effects. Dis
 into one total. Mention native checkout/physical scan verification if not performed.
 
 An incomplete query cannot rule out duplicates or prove receipt. Keep verified
-facts and pause dependent work on missing evidence, denial, failed login, store
-mismatch or uncertain outcome. Never switch accounts or channels on failure.
-Continue independent authorized preparation. Never replay a create/receipt
+facts and pause dependent work on missing evidence, PosPal denial, failed login,
+store mismatch or uncertain outcome. Never change accounts or channels to
+bypass these checks. Continue independent authorized work. Never replay a create/receipt
 through another skill, browser or new purchase. Do not exceed
 remaining paid/gift quantities or erase audit history to hide uncertainty.
 

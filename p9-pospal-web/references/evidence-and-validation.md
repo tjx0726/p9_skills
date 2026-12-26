@@ -34,6 +34,21 @@ Compared each revision with public `main` before `capabilities`, `products --hel
 and an RR-only `products --demo` lookup. All passed. Managed Cloud refresh and
 live access remain untested.
 
+### Continuing after update failures
+
+The three skill entry points, CLI guide and eight helper help screens were
+checked for consistent fallback guidance. The following isolated checks used
+mock services and invoked the documented alternatives directly.
+
+- **Update check timeout (P9).** The product helper matched the exact RR record
+  using the London actor. No second store, browser visit or change was needed.
+- **Upgrade failure (R10).** Read-only `purchase.inspect` on an already received
+  CW order showed two paid units, one gift and zero outstanding. The mock ledger
+  and stock agreed. No receipt was resubmitted.
+- **Boundaries.** P7 and R8 still prohibit another route after an incomplete
+  PosPal search or access refusal. Host selection of the fallback, Cloud refresh
+  and real PosPal access remain unverified.
+
 ### Capability changes
 
 Static routing review only. For an authorized change newly supported by the

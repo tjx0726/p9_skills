@@ -1,10 +1,11 @@
 # Direct business API execution
 
 Use the [P9 PosPal CLI](p9-pospal-cli.md) first for each operation, including
-writes and verification. Check current capabilities before using these contracts
-for a specific authorized gap or unavailable CLI under
+writes and verification. When the CLI is current, check its capabilities first.
+For an update check or upgrade failure, other CLI unavailability or a confirmed
+gap, continue with these authorized contracts under
 [Access and scope](access-and-scope.md#execution-priority-and-session-identity).
-Do not use this path to retry a failed or denied command.
+Never use this path to retry a failed or denied PosPal operation.
 
 ## Establish or reuse a session
 

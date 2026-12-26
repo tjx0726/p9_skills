@@ -1,9 +1,10 @@
 # Supplemental operations · 银豹业务操作
 
 Use [P9 PosPal CLI](p9-pospal-cli.md) first for **every step**, including each
-authorized change and subsequent verification. Check the current capabilities
-and command help for the exact action. The commands below illustrate lookups.
-Apply the same business checks regardless of which route performs the action.
+authorized change and subsequent verification. If the CLI passes its update
+check, inspect its capabilities and command help for the exact action.
+The commands below illustrate lookups. Apply the same business checks
+regardless of which route performs the action.
 
 | Request | Steps to try through P9 PosPal CLI first | Evidence to verify |
 | --- | --- | --- |
@@ -18,9 +19,10 @@ Apply the same business checks regardless of which route performs the action.
 Use this runner only for a confirmed capability gap or unavailable CLI under
 [Access and scope](access-and-scope.md). For example, `price.inspect`,
 `transfer.inspect`, `purchase.inspect` and `member.get` can supply missing details.
-Return to the CLI for the next step. A failure, refusal or incomplete search does
-not justify running a job. Keep mandatory checks inside the writer even where
-a CLI read overlaps.
+If the update check or upgrade fails, continue through this runner where
+authorized. Check the CLI again for the next step. A PosPal failure, refusal
+or incomplete search never justifies running a job. Keep mandatory checks
+inside the writer even where a CLI read overlaps.
 
 For an approved fallback run [operations.py](../scripts/operations.py) from the trusted project with Python 3.10+,
 standard library and system time zone data. Use the [private store map](product-query.md)

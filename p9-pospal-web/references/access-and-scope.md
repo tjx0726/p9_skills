@@ -5,10 +5,12 @@
 **Use P9 PosPal CLI first for every operation**, including separately authorized
 changes and independent verification, even when a browser or API session is open.
 [Check for updates before every use](p9-pospal-cli.md#check-for-updates-before-every-use).
-Apply and verify updates before [command selection and validation](p9-pospal-cli.md).
-Only if the CLI is unavailable or lacks a required capability, use the
-authorized options below in order for that part alone.
-Return to the CLI for the next step.
+If the update check, update or revision verification fails, treat the CLI as
+unavailable for that step and continue immediately with the authorized options
+below in order. The same order applies to other CLI unavailability and confirmed
+capability gaps. Preserve the approved identity and scope. Continue independent
+work if a step is blocked. For the next step, check the CLI again before
+[command selection and validation](p9-pospal-cli.md).
 
 1. **Verified business API or bundled helper.** Reuse a suitable authorized
    request channel with the approved identity, or establish the already approved

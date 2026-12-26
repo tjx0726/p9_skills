@@ -589,6 +589,7 @@ class ProductQueryTests(unittest.TestCase):
         self.assertEqual(help_result.returncode, 0)
         self.assertIn("--barcode", help_result.stdout)
         self.assertIn("p9-pospal first", help_result.stdout)
+        self.assertIn("update check or upgrade fails", " ".join(help_result.stdout.split()))
         bad = subprocess.run([sys.executable, "-B", cli, "--password=FAKE-PRIVATE-INPUT"], capture_output=True, text=True, env={})
         self.assertEqual(bad.returncode, 1)
         self.assertNotIn("FAKE-PRIVATE-INPUT", bad.stdout + bad.stderr)

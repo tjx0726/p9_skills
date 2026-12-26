@@ -15,9 +15,10 @@
    Keep credentials in the execution environment. Do not copy a checkout or secrets
    into a skill, send credentials with a task, or assume Cloud access proves login.
 3. **[Check for updates before every use](#check-for-updates-before-every-use).**
-   Update and verify the selected CLI first. Then run `./p9-pospal capabilities`
-   at the start of the task and again after any update. Use the CLI first for
-   every operation, including creation, approvals, execution and verification.
+   If the update check, upgrade or post-update verification fails, skip the CLI
+   and continue immediately with step 5. Otherwise run `./p9-pospal capabilities`
+   at the start of the task and after updates. Use the CLI first for every
+   operation, including creation, approvals, execution and verification.
    Check `commands`, `limitations` and the relevant command's `--help`. Consult
    the documentation shipped with that version as needed. Check the exact
    action, mode, scope, required fields and safeguards. Prefer newly supported
@@ -28,16 +29,16 @@
    submission through that runtime. `liveWrites:true` alone would prove neither
    support for a particular action nor permission. A static store list or
    `roleVerified:false` cannot establish access. Never probe by submitting a change.
-5. **Fall back only for a confirmed gap.** If there is no approved CLI runtime or
-   the installed version lacks the exact mode, action, field or required safeguard,
-   identify the gap before submitting anything. Use the
-   [authorized alternatives](access-and-scope.md#execution-priority-and-session-identity)
-   only for that part, with the same actor, targets, checks and permissions.
-   Return to the CLI for the next step, including independent readback. Never run
-   duplicate routes in parallel. If no safe route exists, hold that step.
-6. [Validate every result](#validate-the-result). An error, refusal, scope mismatch,
-   incomplete response or uncertain submission does not establish a capability gap.
-   Stop dependent work and resolve it in scope. Never switch accounts or try
+5. **Continue through an authorized fallback** when the CLI is unavailable
+   (including update failures) or lacks the required mode, action, field or
+   safeguard. Use the [existing access order](access-and-scope.md#execution-priority-and-session-identity)
+   for that step with the same actor, stores, permissions and safety checks.
+   Report the reason and route used. If no safe alternative covers that step,
+   pause only that step and work that depends on it. Continue independent tasks.
+   Check the CLI again at the next step. Never run duplicate routes in parallel.
+6. [Validate every business result](#validate-the-result). A PosPal error, refusal,
+   scope mismatch, incomplete response or uncertain submission never justifies
+   switching routes to retry. Resolve it in scope. Never switch accounts or try
    another writer. Desktop emulation and public Open API access are outside this workflow.
 
 ## Local installation
@@ -65,7 +66,7 @@ in checkout examples. Repository-relative sample files require the checkout.
 [Check for updates](#check-for-updates-before-every-use) before invoking the CLI.
 
 If installation is skipped or unavailable, use an approved checkout if present.
-Otherwise follow the unavailable-CLI rule above. Installing public code supplies
+Otherwise continue with the authorized fallback in step 5. Installing public code supplies
 no private configuration or business permissions. A login or store verification
 failure still stops the affected step.
 
@@ -120,11 +121,18 @@ using the host's normal provisioning and verify its revision. Leave dirty,
 divergent, pinned or shared checkouts intact. Never reset local work or switch
 branches.
 
-**If verification fails**, report the issue. For missing revision metadata,
-use the recommended installation in a fresh, approved environment and verify
-it. If no current copy is available, follow the unavailable-CLI rule above.
-Never run a stale or unverified copy, bypass an access denial or replay a
-submission.
+**If an update check or update fails, continue the task.** This includes an
+unreachable remote, missing revision metadata, a blocked or failed upgrade,
+and a revision mismatch after updating. Treat the CLI as unavailable for this
+step. Skip the stale or unverified copy, including `capabilities` and `--help`.
+Use the [authorized fallback](access-and-scope.md#execution-priority-and-session-identity)
+immediately without waiting for repairs, reinstalling or asking the user to
+choose a route. Try the verified API or bundled helper first, then an approved
+browser for any remaining gap.
+
+This rule covers CLI maintenance only. Keep all PosPal access and result checks.
+If a change may already have been submitted, use the fallback for independent
+readback and reconciliation only. Never submit that change again.
 
 ## Identity and setup
 

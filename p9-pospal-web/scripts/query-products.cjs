@@ -116,8 +116,9 @@ async function queryProducts({ productIds = [], keyword, barcode, enable = '1', 
     ...(ids.length ? {} : { search: { keyword: keyword ?? barcode, enable, totalRecord: search.totalRecord, pages: search.pages } }), products };
 }
 
-const HELP = `Use p9-pospal first for every operation. Check current capabilities before
-using this Node.js 24+ helper for authorized gaps only.
+const HELP = `Use p9-pospal first for every operation. Check capabilities when current.
+If the update check or upgrade fails, continue with an authorized fallback.
+This Node.js 24+ helper is for authorized fallback use only.
 Never use it to retry denied access. See references/product-query.md.
 Usage: node scripts/query-products.cjs --origin HTTPS_ORIGIN --store BLOCK
   --expected-user-id STORE_ID [--project-dir PROJECT] [--credential-file FILE]
@@ -125,7 +126,7 @@ Usage: node scripts/query-products.cjs --origin HTTPS_ORIGIN --store BLOCK
   [--enable 1|0] [--page-size 10|20|50|100] [--max-pages 1..100]
 Credentials come from the approved runtime/binding/local source, never arguments.
 JSON includes sellPrice, stock, baseUnitName and stock flags. Null means missing. Exit 2 means incomplete pages.
-Check p9-pospal for promotions and member terms first. Use query_products.py only for authorized gaps.
+For promotions and member terms, the authorized fallback is query_products.py.
 `;
 
 async function main(args = process.argv.slice(2)) {

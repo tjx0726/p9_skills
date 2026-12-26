@@ -37,8 +37,10 @@ setup and result checks. No interactive tool choice is needed.
    where permitted. Local installation is optional but recommended.
    **[Check for updates before every use](references/p9-pospal-cli.md#check-for-updates-before-every-use).**
    Compare the installation or checkout with the latest public `main` commit.
-   Apply and verify any update first. Never run a stale or unverified copy.
-   Then check `./p9-pospal capabilities` at the repository root or use
+   Apply and verify any update first. If the update check, update or final
+   revision check fails, skip the CLI and continue immediately with the
+   fallback in step 4. Never run a stale or unverified copy.
+   On success, check `./p9-pospal capabilities` at the repository root or use
    `p9-pospal capabilities` in the installed environment. Review `commands`,
    `limitations`, `liveWrites` and relevant `--help` for each action.
    Use newly supported capabilities even when no example appears here.
@@ -52,12 +54,14 @@ setup and result checks. No interactive tool choice is needed.
 3. Check exit status, JSON mode, profile, scope and
    [command-specific completeness](references/p9-pospal-cli.md#validate-the-result).
    Keep verified results per store. Flag partial or missing data as unknown.
-   Stop affected work on denial, login/session failure, mismatched or unverifiable
-   scope. Never change account or channel to work around a failure.
-4. Only for an unavailable CLI or confirmed capability gap, use an authorized
+   Stop affected work on PosPal denial, login/session failure, mismatched or
+   unverifiable scope. Never change account or channel to bypass these checks.
+4. For CLI unavailability or a confirmed capability gap, use an authorized
    [fallback](references/access-and-scope.md#execution-priority-and-session-identity)
-   for the missing part. Preserve the original actor, scope and safeguards. Report
-   what needed another route and why. Return to the CLI for each subsequent step.
+   for the affected step. Keep the same actor, scope and safeguards. Report the
+   reason and route used. Continue without waiting for CLI repairs. If no safe
+   route exists, hold only the affected step and work that depends on it.
+   Check the CLI again for the next step.
    Never repeat an uncertain save.
 
 ## Quick lookup · 查库存、售价、折扣、条码

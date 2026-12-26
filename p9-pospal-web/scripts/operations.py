@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Use p9-pospal first for every operation. Check current capabilities before
-running private JSON jobs for authorized gaps. Default mode performs authenticated reads.
+"""Use p9-pospal first for every operation. Check capabilities when current.
+If the update check or upgrade fails, continue with an authorized fallback.
+Private JSON jobs default to authenticated reads.
 Only --apply can submit a separately authorized change."""
 import json
 import os

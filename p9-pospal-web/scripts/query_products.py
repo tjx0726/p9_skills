@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Use p9-pospal first for every operation. Check current capabilities before
-using this Python 3.10+ helper for authorized gaps such as missing promotion
-or member terms.
+"""Use p9-pospal first for every operation. Check capabilities when current.
+If the update check or upgrade fails, continue with an authorized fallback.
+This Python 3.10+ helper can supply missing promotion or member terms.
 See references/product-query.md. Never use it to retry denied access."""
 
 import argparse

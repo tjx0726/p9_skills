@@ -29,17 +29,21 @@ Use the same execution workflow for English and Chinese requests.
 - **Required foundation:** load installed `p9-pospal-web` through host discovery or
   explicit `$p9-pospal-web`. Follow its P9 PosPal CLI (`p9-pospal`) guide first,
   then its product guidance. Pass only the authorized catalog stores, objects,
-  fields and non-secret manifest. Check current CLI capabilities and command
-  help for each step, including changes and verification. Use other methods
-  only for authorized gaps or genuine CLI unavailability. Preserve exact IDs, single submissions and independent
-  readback. Expect store-specific mappings, coverage, evidence sources,
-  verified changes and unresolved outcomes. A missing/incompatible foundation pauses
+  fields and non-secret manifest. When the CLI is available, check capabilities
+  and command help for each step, including changes and verification. Limit
+  alternatives to authorized gaps or CLI unavailability. Preserve exact IDs,
+  single submissions and independent readback. Expect store-specific mappings,
+  coverage, evidence sources, verified changes and unresolved outcomes.
+  A missing/incompatible foundation pauses
   backend work; explain how to install/enable that skill, rather than reimplement it.
 - **Local CLI installation is optional but recommended.** Where needed and
   permitted, download from the public [P9 PosPal repository](https://github.com/tjx0726/p9_pospal)
   before first use. **Before every use**, have `p9-pospal-web` compare the
   installed CLI or checkout with the latest `main` commit. Apply and verify
-  any update before invoking the CLI. Never use a stale or unverified copy.
+  any update before invoking the CLI. If the update check, update or revision
+  verification fails, skip the CLI and continue immediately through the
+  foundation's authorized fallback. Preserve the same actor, store scope and
+  safety checks. Never use a stale or unverified copy.
 - **Required upstream prerequisite when evidence is incomplete:** load installed
   `p9-incoming-delivery-processing` for raw photos/messages/documents or an incomplete
   receipt manifest, following its evidence, runtime and recovery references. Give it
@@ -122,7 +126,7 @@ Slack/email sending or source-sheet edits. Upstream publishing retains its own s
 Creating/testing this skill authorizes no production transaction. For missing identity,
 store, quantity or packaging evidence, withhold the dependent line and ask only for
 that fact. For incomplete results keep verified facts, flag the gaps and hold
-dependent changes. Stop on denial, login failure or store mismatch without
+dependent changes. Stop on PosPal denial, login failure or store mismatch without
 switching profiles or routes. Follow the foundation's recovery rules for
 uncertain writes and retain `uncertain` until independently reconciled.
 
