@@ -116,14 +116,16 @@ async function queryProducts({ productIds = [], keyword, barcode, enable = '1', 
     ...(ids.length ? {} : { search: { keyword: keyword ?? barcode, enable, totalRecord: search.totalRecord, pages: search.pages } }), products };
 }
 
-const HELP = `Read current PosPal product information (Node.js 24+, no extra packages).
+const HELP = `Use p9-pospal first for every operation. Check current capabilities before
+using this Node.js 24+ helper for authorized gaps only.
+Never use it to retry denied access. See references/product-query.md.
 Usage: node scripts/query-products.cjs --origin HTTPS_ORIGIN --store BLOCK
   --expected-user-id STORE_ID [--project-dir PROJECT] [--credential-file FILE]
   (--keyword TEXT | --barcode TEXT | --product-id ID [--product-id ID ...])
   [--enable 1|0] [--page-size 10|20|50|100] [--max-pages 1..100]
 Credentials come from the approved runtime/binding/local source, never arguments.
 JSON includes sellPrice, stock, baseUnitName and stock flags. Null means missing. Exit 2 means incomplete pages.
-For price questions use query_products.py to include promotions and membership terms.
+Check p9-pospal for promotions and member terms first. Use query_products.py only for authorized gaps.
 `;
 
 async function main(args = process.argv.slice(2)) {

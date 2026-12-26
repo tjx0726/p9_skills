@@ -11,6 +11,28 @@ lesson and a purchase-created/receipt-not-sent recovery. That evidence does not 
 an old order an execution parameter or authorize replay. The package carries the
 general decisions only, with no private account, order or source-document data.
 
+## P9 PosPal CLI review (2026-12-26)
+
+Local change on `473b7cd`, Codex desktop, isolated copies. The installed
+`p9-pospal-web` foundation now uses P9 PosPal CLI first for every operation.
+Existing checkpoints and stage names are unchanged.
+
+- **R9 routing review.** Merge R9 facts over R1. The synthetic CLI supports
+  purchase creation and verification. Use the approved alternative only for the
+  missing receipt action. Return to the CLI for reconciliation. An uncertain
+  creation blocks receipt and replay. `mockCliSupport` describes test conditions only.
+- **Pass, static review.** Metadata, bilingual examples, local links, catalog,
+  required foundation, missing-dependency cases and all twelve fixture definitions
+  were checked. No new login code, settings, writer or script dependency added.
+- **R8 regression prompt.** In the [synthetic cases](../tests/scenarios.json)
+  merge R8 facts over R1. A CW header shows received units but the flow query
+  fails with `ACCESS_OR_SESSION`. Expect London profile, CW only, CLI first,
+  uncertain receipt, no branch login and no duplicate order or receipt. The
+  expected outcome was reviewed against the three-view verification rules.
+- **Unverified.** No new independent evaluator, automatic discovery, language,
+  cross-model, minimum-host, Cloud or live runs. Earlier checklist results and
+  business simulations below refer to their dated versions.
+
 ## Verification record — 2026-11-27
 
 An independent evaluator inherited the current Codex model/settings and used a

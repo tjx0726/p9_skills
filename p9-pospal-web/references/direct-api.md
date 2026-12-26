@@ -1,13 +1,14 @@
 # Direct business API execution
 
-Use the applicable verified web contract first. A current authorized request channel
-or an isolated memory-only HTTP session is sufficient; do not launch a browser or
-reopen an editor for every known read/save. The complete fallback order is in
+Use the [P9 PosPal CLI](p9-pospal-cli.md) first for each operation, including
+writes and verification. Check current capabilities before using these contracts
+for a specific authorized gap or unavailable CLI under
 [Access and scope](access-and-scope.md#execution-priority-and-session-identity).
+Do not use this path to retry a failed or denied command.
 
 ## Establish or reuse a session
 
-Prefer an existing authorized context's request channel, preserving its identity.
+For a permitted gap reuse an existing authorized context's request channel and identity.
 For Playwright, `browserContext.request` / `page.request` share that context's cookies;
 an independent `request.newContext()` has its own in-memory cookie storage and does
 not require browser launch. See the official [APIRequestContext documentation](https://playwright.dev/docs/api/class-apirequestcontext)
@@ -15,7 +16,7 @@ and [request factory](https://playwright.dev/docs/api/class-apirequest#api-reque
 An agent/fingerprint browser's equivalent channel is usable when its tool supports
 the same authorized session and encoding; do not copy cookies through logs or files.
 
-For P9 reads use a single London session across London, CW and RR/Bow.
+For supplementary reads keep the authorized identity, normally London.
 Set the target store in the module's scoped request. Keep the authenticated
 parent ID separate from the target ID during verification. Standalone
 [product queries](product-query.md#cookie-login-and-store-identity) and the
@@ -36,8 +37,8 @@ other workflows.
    `/Dashboard/Retail` during this login landing step only. Business requests still
    reject redirects. Stop on
    rejection, verification/WeChat requirements, a foreign destination or session expiry.
-   Do not retry a password through another tool. Continue a genuine interactive
-   challenge only through the normal tier-2 web flow, with tier 3 reserved as documented.
+   Do not retry a password through another tool. Resolve a challenge only
+   through the approved same-account sign-in flow.
 5. Independently `GET /Setting/Info`; match `var userId = '…'` to the expected
    session/store mapping from authorized project/user context. Do not learn an
    arbitrary logged-in ID and declare it the intended target. Keep owner identity,
@@ -47,7 +48,7 @@ A member being invisible in one store is a scoped business result, not proof tha
 login failed. Historical multi-account queries included exactly that case. Stop that
 denied lookup; do not select another identity or widen the query to make it succeed.
 
-Employee independent HTTP login was not verified. Use normal employee web login
+This helper lacks independent staff login. Use approved employee web login
 when needed, then pass that same context's request channel. No client `X-Sign`, appId
 or native private API credentials belong in this verified owner web protocol. Other
 business endpoints can require additional protections; a denial never permits removing them.
@@ -142,7 +143,7 @@ report the unknown outcome and pause dependent mutation.
 
 ## Scope of the helper and fallback
 
-For a read-only product query, [query-products.cjs](../scripts/query-products.cjs)
+For an authorized product read gap, [query-products.cjs](../scripts/query-products.cjs)
 supplies an optional Node standard-library request factory, limited to login and
 the established product/store read routes. See [Product query](product-query.md)
 for CLI and existing-session use. It composes this helper and `access.cjs`; it is
@@ -156,8 +157,8 @@ read and a Games-only update. It does not invent a general writer, employee HTTP
 native API adapter, crawler, stock order or promotion contract. Other verified domain
 contracts below can use the same authorized request context and encoding functions.
 For an unknown/drifting field/endpoint, inspect the same business form under the
-headless/Tabbit priority, establish its request and response, then return to direct
-API. Use the UI itself only for interactions or branches that require it.
+approved browser fallback and establish its request and response. Return to
+the CLI first for the next operation. Limit direct API calls to the remaining gap. Use the UI itself only for interactions or branches that require it.
 
 Run `node --test tests/access.test.cjs tests/games.test.cjs tests/direct.test.cjs`
 from the skill root. The bundled fixtures reconstruct stored definition/hidden-input

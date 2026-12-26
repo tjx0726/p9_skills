@@ -1,19 +1,44 @@
 # Read-only product stock, prices and attributes
 
-Use [query_products.py](../scripts/query_products.py) for prices with discounts.
-The retained [query-products.cjs](../scripts/query-products.cjs) reuses the existing
-Node access/direct helpers and is useful for an authorized Node request context.
-Both follow the bundled access and API contracts. Read [Access and scope](access-and-scope.md)
-for setup, credentials, verification challenges or missing access. No product writes
-or inventory movements are available here.
+## Primary lookup
+
+Run [P9 PosPal CLI](p9-pospal-cli.md#commands-by-task) first. Start with `products`
+for identity and retail or `stock` for a query including quantities. Choose only
+requested stores. Verify the [result](p9-pospal-cli.md#validate-the-result) per
+store, including the exact code, UID, local record ID, actual status and sale unit
+where available. For a name, resolve plausible versions separately. If needed
+run one exact `--barcode` search per code and a separate `--disabled` search.
+Repeat `--product-id` only for a single store. Use `inventory` for enabled
+listings and `stock-history` for movements. Check current command help before
+using any flag from a bundled helper.
+
+For every price answer, verify `sellPrice` and perform the
+[price and discount checks](#price-and-discount-checks) for the same records.
+Use the CLI first for every check, including active member grades and promotions.
+A retail amount, schedule or estimate alone does not establish these terms.
+Only for a confirmed capability gap or unavailable CLI use the authorized
+[Python supplement](../scripts/query_products.py) with discounts enabled for
+that missing evidence. Match store, ID, UID, main/alternate code, status and
+retail before joining the results. Hold conflicting matches for reconciliation.
+When supplementation is unavailable give verified retail and identify missing
+grades/offers explicitly. Do not switch identities to obtain them.
+
+## Bundled helpers for gaps only
+
+All instructions and JSON formats below apply to the lower-priority helpers.
+Use only for the authorized missing capability or an unavailable CLI under
+[Access and scope](access-and-scope.md). Never substitute these after a failed
+scope, permission or completeness check. The retained
+[query-products.cjs](../scripts/query-products.cjs) supports an approved Node
+request context but lacks discount checks. Both helpers are read-only.
 
 ## Prerequisites and inputs
 
-- Python 3.10+ for the preferred script, or Node.js 24+ for the retained version,
+- Python 3.10+ for the discount supplement, or Node.js 24+ for the retained version,
   with HTTPS access to the authorized tenant. Each CLI uses its standard library;
   no Playwright package, browser or persisted cookies are needed.
-- An existing authorized request context is preferred when available. Otherwise,
-  use the selected owner's credential block. Independent employee login, WeChat and
+- For a permitted gap reuse the authorized request context when available.
+  A standalone helper needs the approved owner block. Independent employee login, WeChat and
   challenges still require the documented browser/sign-in route.
 - Supply a trusted HTTPS origin, selected block and independently established
   expected store `userId`. Reuse the project's verified store mapping. If missing,
@@ -26,9 +51,9 @@ or inventory movements are available here.
 - Select stores explicitly. Keep real mappings, credentials and record IDs outside
   the package and version control.
 
-## One or more configured stores · Python CLI
+## One or more configured stores · bundled Python helper
 
-**Prefer a single London login for P9.** Pass the trusted project `--store-map`
+For a London supplement use the same approved London actor. Pass the trusted project `--store-map`
 and repeat `--store` for the requested data scopes. These names select results.
 With `sharedLogin`, all lookups use the configured parent credentials, including
 queries for a single branch. Do not supply `--expected-user-id` as well. Paths
@@ -39,7 +64,8 @@ python3 -B "$skillRoot/scripts/query_products.py" --project-dir "$projectDir" \
   --store-map .pospal-stores.json --store cw --store bow --barcode "$exactBarcode"
 ```
 
-This returns only CW and RR/Bow. Include `--store london` when the request also
+This example assumes both shops were requested. Keep just the selected
+`--store` for a single shop. Include `--store london` when the request also
 covers London itself. The example project file below uses fictitious IDs.
 The `sharedLogin.store` entry names the parent in `stores`. Its `block` selects
 the existing private credential block. Never put passwords or cookies here.
@@ -162,7 +188,7 @@ with `withParent=true`. Never output the account or selector payload.
   the lookup.
 - **Existing session.** Keep the established `/Setting/Info` identity check.
   Reuse a verified existing London request channel for scoped reads when
-  available. The Node single-store wrapper binds to the signed-in store.
+  available for this gap. The Node single-store wrapper binds to the signed-in store.
   Use the Python map for standalone cross-store queries. Writes keep their
   existing verification and authorization rules.
 
@@ -201,7 +227,10 @@ same-count replacement. Resolve an observed identity conflict with fresh scoped 
 ## Price and discount checks
 
 For “How much is this game?”, “这个商品多少钱？” and price comparisons, check
-current discounts automatically. The Python CLI defaults to `--discounts` for
+current discounts automatically. Start with the [primary lookup](#primary-lookup).
+Check the installed CLI for the required grade, eligibility and promotion
+evidence first. The following details describe how to obtain it with the
+authorized fallback. The bundled Python helper defaults to `--discounts` for
 keyword, barcode and record-ID lookups. Use `--no-discounts` only when price is
 outside the request. Existing Python library callers retain the raw product
 interface for compatibility. Pass `discounts=True` to `query_chain` or
@@ -257,6 +286,7 @@ checkout, payment acceptance and final stacking are outside this read.
 
 ## Output and failure behaviour
 
+These formats and exit codes are specific to the bundled helpers.
 Single-store JSON includes `verified`, `complete`, UTC `queriedAt`, search scope/count/pages
 when applicable, and `products`. Multiple stores return `{verified, complete, stores}`
 with one result per block under `stores`. On a failed read that block has an

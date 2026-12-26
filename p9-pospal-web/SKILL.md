@@ -1,15 +1,14 @@
 ---
 name: p9-pospal-web
 description: >-
-  Provide reusable PosPal web back-office operations as a foundational skill for
-  higher-level P9 workflows and direct user tasks. Prefer verified business APIs,
-  then a configured lightweight headless browser, then Tabbit control when needed.
+  Provide shared PosPal web back-office access for P9 workflows and direct tasks.
+  Use P9 PosPal CLI (p9-pospal) first for every operation, including writes,
+  verification, price previews and sales, inventory, purchase and movement reports (银豹查询、销售报表、调价预览).
   Load as a skill dependency when another workflow needs store and permission
   checks, live product attributes and stock by store, zero-stock multi-spec creation and store copies,
-  store prices with current discounts and full-catalogue Normal price alignment,
+  store prices with member and promotion checks, full-catalogue Normal price alignment,
   product creation and editing, barcodes, purchase approval and receipt,
-  stock transfers, member CRUD and Games
-  interests, price schedules, promotions, coupons and count cards
+  stock transfers, member CRUD and Games interests, price schedules, promotions, coupons and count cards
   (底层技能、银豹网页后台、London 总店、跨店查询、商品查询、查库存、商品数量、查价、价格、折扣、促销、会员价、门店售价、创建商品、更新商品、条码、多规格创建、Normal会员价全量核对、门店权限、商品规格、采购单、确认采购、采购入库、调货、会员增删改查、会员兴趣、调价单、优惠券、次卡).
   Scope is the web back office; native checkout automation is separate.
 ---
@@ -24,89 +23,85 @@ request a business transaction. Accept English and Chinese; use the user's reque
 output language, otherwise the primary language of the request. Preserve identifiers,
 field names and menu labels. Use the same workflow in either language.
 
-## P9 read access · London 一次登录，按店查询
+## Access order for every PosPal task
 
-**Use one London login for P9 reads and all three approved transfer stages.**
-P9's London head-office account can
-view information for London itself, Canary Wharf (CW) and Roman Road (RR/Bow).
-Reuse an authorized London session or sign in once with the configured London
-owner block (`master` in Store Operations). Query the requested stores through
-that session. Do not log into CW and Bow separately for a cross-store lookup.
-Respect any explicit account or session choice.
+**Use P9 PosPal CLI first for every step**, from lookup to execution and readback.
+Follow the [CLI guide](references/p9-pospal-cli.md) for command selection,
+setup and result checks. No interactive tool choice is needed.
 
-For CW ↔ RR/Bow transfers, keep London as the actor for creation, dispatch
-and receipt. Bind the source, destination, outward and inward records separately.
-See the [working transfer form](references/stock-flow.md#two-store-transfer).
-
-Keep the **login identity** separate from the **data scope**. “Both shops” means
-CW and RR. Include London records only when requested. Use each module's
-store filter and verify the returned store or record ownership. If a view is
-account-only, access is denied or a store is missing, report that limitation.
-Read visibility gives no authority to write or to switch identities on failure.
+1. Confirm authority, target stores, records, fields, quantities and dates. For
+   Pixie/Dot use the published Codex Cloud environment `p9_pospal`
+   (`tjx0726/p9_pospal`, `main`). Run `./p9-pospal capabilities` at its root.
+   A trusted local agent reuses a configured CLI. Before first use on a new
+   host, [download and install](references/p9-pospal-cli.md#local-installation)
+   from the public [P9 PosPal repository](https://github.com/tjx0726/p9_pospal)
+   where permitted. Local installation is optional but recommended.
+   Check `commands`, `limitations`, `liveWrites` and relevant `--help` for each action.
+   Use newly supported capabilities even when no example appears here.
+2. Run the matching command for the exact action and scope. For changes follow the
+   [authorized operations workflow](#authorized-operations). Never test support
+   with a submission. Use `--web` only for authorized real requests where supported.
+   Reserve `--demo` for synthetic examples or tests. Default to `--profile London`.
+   Use `--store CW` for Canary Wharf or `--store RR` for Roman Road (Bow).
+   Repeat for both only when requested. London login does not add `--store London`.
+   Never infer a receiving store. A branch login requires separate authorization.
+3. Check exit status, JSON mode, profile, scope and
+   [command-specific completeness](references/p9-pospal-cli.md#validate-the-result).
+   Keep verified results per store. Flag partial or missing data as unknown.
+   Stop affected work on denial, login/session failure, mismatched or unverifiable
+   scope. Never change account or channel to work around a failure.
+4. Only for an unavailable CLI or confirmed capability gap, use an authorized
+   [fallback](references/access-and-scope.md#execution-priority-and-session-identity)
+   for the missing part. Preserve the original actor, scope and safeguards. Report
+   what needed another route and why. Return to the CLI for each subsequent step.
+   Never repeat an uncertain save.
 
 ## Quick lookup · 查库存、售价、折扣、条码
 
-**Every price lookup covers both member prices and promotions (会员价格和促销活动),
-even if the user asks only “多少钱？”**
-Use the Python CLI's default price and discount check. For stock or barcode alone,
-add `--no-discounts`. Keep discounts on for mixed price and stock questions.
-
-For a read-only product question, use one live query for all requested attributes.
-Reuse an available authorized request context via [Product query](references/product-query.md).
-Otherwise, with a trusted project `.pospal-stores.json` and configured owner access,
-run the [Python 3.10+ helper](scripts/query_products.py) directly from the project.
-This command uses the configured shared London login for both shops. For just
-one, keep only its `--store`. To include the head office add `--store london`.
+For example, with this request's exact barcode, choose the appropriate real
+read below from the CLI root. Keep identifiers as strings.
 
 ```bash
-python3 -B .agents/skills/p9-pospal-web/scripts/query_products.py \
-  --store-map .pospal-stores.json --store cw --store bow --keyword "$productName"
+./p9-pospal products --web --profile London --store RR --barcode "$BARCODE"
+./p9-pospal stock --web --profile London --store CW --barcode "$BARCODE"
 ```
 
-- Replace `--keyword "$productName"` with `--barcode "$code"` for an exact main or alternate barcode.
-  For several codes repeat `--barcode` in one London query. Each store gets one
-  live promotion check for the batch. An alias never doubles the same SKU's stock.
-  For known record IDs in **one** store, repeat `--product-id`. Use the installed
-  script path if different. The helper reuses the login cookies in memory,
-  queries stores concurrently and checks the parent, scope, paging and each
-  detail. It skips the dashboard and settings pages for verified London reads.
-  Do not add a separate login, browser, settings read or historical report search.
-- Check `verified` and `complete` per store. Use `sellPrice` for P9 retail and `stock`
-  for recorded inventory. Preserve zero. Treat missing values as unknown. Flag
-  untracked or virtual stock and keep same-name SKUs separate by barcode.
-  Never use `totalRecord` as units on hand.
-  The default `--enable 1` filter can also return disabled records. Keep them
-  and label the actual `enable` status. Use `--enable 0` to request disabled records.
-- Lead with retail, then give the pre-promotion member prices from
-  `discounts.membership` by grade. Group identical amounts and explicitly say
-  when member prices equal retail. Flag unverified or restricted grades.
-- Report `discounts.promotions` separately, including member-only promotions.
-  State the offer, eligibility, payment,
-  channel and any threshold, with the expiry when relevant. Separate staff and
-  member offers from public pricing. Label calculated prices as estimates. Do
-  not stack discounts or present a bundle total as the single-item price.
-- Only report no matching offer for the checked scope when discount coverage
-  is complete. If partial, give verified prices and conditions and flag what
-  remains unknown. See [discount checks](references/product-query.md#price-and-discount-checks).
-- For setup, unusual stock flags, partial results or errors, see
-  [Product query](references/product-query.md). Stop on rejected access or identity
-  mismatch. Never change accounts or replay a login to work around a failure.
-  For writes and other operations follow the workflow below.
+- For names, use `--keyword` and verify exact main or alternate codes. Run one
+  barcode per CLI call. Use repeated `--product-id` only within one store.
+  Check actual `enable` and search `--disabled` separately when relevant.
+  Verify the record ID, SKU UID, unit and alias ownership. Keep same-name SKUs
+  distinct and never count an alias twice.
+- Use `stock` for recorded quantities and stock flags, `inventory` for paged
+  enabled stock and `stock-history` for one SKU's movements. Flag virtual and
+  untracked stock. `totalRecord` counts records, never units.
+- **Every price lookup covers retail, member prices and promotions**, including
+  “多少钱？” Start with CLI `sellPrice`. Then follow
+  [member and discount checks](references/product-query.md#price-and-discount-checks)
+  through the CLI first, supplementing only gaps. Report verified tiers, offers,
+  restrictions, thresholds, dates and payment/channel conditions separately. If enrichment is unavailable,
+  mark it unverified. Never infer no offers from retail alone or predict stacking.
+- For a proposed change run [`prices impact` or `prices plan`](references/p9-pospal-cli.md#price-previews).
+  Use `prices list` for existing schedules. Keep previews, saved rules and actual
+  effective prices distinct.
 
-## Fast operations · 商品、调货、调价、采购、进货、会员
+## Authorized operations
 
-Use the [operations runner](scripts/operations.py) and its
-[job examples and recovery steps](references/operations.md) first for supported
-ordinary products, transfers, scheduled price documents, purchases and member CRUD.
-Use verified business references and the exact user-authorized stage. Default mode
-performs live reads only. Keep scoped JSON jobs private. Use `--apply` only for an
-authorized write. Use `OperationBatch` in one process for related steps, retaining
-each write's identity check, private journal and independent verification.
-For scheduled prices supply `executeAt` in London time. Prefer the closed Monday
-when the date is flexible. Verify the rule and live prices with `price.inspect`
-before Tuesday opening. Keep any date and time explicitly requested by the user.
-Never repeat an uncertain submission. Check the private journal and
-reopen the affected records before further action.
+For each separately authorized action, use the CLI first when it supports that
+exact production operation and its safeguards. A preview, plan or simulation
+grants no authority and proves no change. Follow the
+[jobs and recovery guide](references/operations.md) for preconditions, a private
+once-only journal and independent readback. Only for a permitted gap use a verified
+alternative such as [operations.py](scripts/operations.py). Its default mode performs
+authenticated reads. Use its `--apply` only for the authorized stage. Group
+stages in `OperationBatch` only if each qualifies for fallback, all are authorized
+together and each check can be satisfied.
+Keep London as actor for [CW ↔ RR transfer](references/stock-flow.md#two-store-transfer)
+creation, dispatch and receipt. Bind both linked records independently.
+
+For scheduled prices use London time (`executeAt` in the fallback runner). Prefer the closed Monday
+when the date is flexible. Honour any specified date and time. Check the schedule
+and live products through the CLI. Verify the exact rule and tiers before
+Tuesday opening, using `price.inspect` only for a confirmed gap. A delayed rule is no reason to resubmit.
 
 ## Reuse by higher-level skills
 
@@ -116,11 +111,11 @@ or explicit `$p9-pospal-web` invocation, then reads only the relevant references
 Install the dependency separately in the same host; if it is required but unavailable,
 pause the affected step and use the host's skill setup route.
 Pass the authorized stores, operation, exact objects/fields/quantities and task scope,
-plus non-secret project context. Reuse the existing request/session reference inside
-the private runtime; do not put credentials or cookies in a shared manifest.
+plus non-secret project context. Keep credentials and cookies inside the approved
+runtime. Each CLI invocation owns its session.
 
-Keep business selection and domain rules in the caller. Reuse this skill's access,
-API/browser priority, contracts and independent verification rather than copying
+Keep business selection and domain rules in the caller. Reuse this skill's CLI
+routing, fallback conditions, contracts and independent checks without copying
 them into each business skill. Return the scoped verified result, side effects and
 unresolved outcomes; the caller checks them before its next dependent step. An
 uncertain write remains paused across skill boundaries and is never replayed by the
@@ -128,59 +123,43 @@ caller. A dependency does not extend the user's authorization or account permiss
 
 ## Inputs and prerequisites
 
-- Required for operations: the intended action, target store or stores, target objects
-  and relevant quantities or field changes. Complete independent work before asking
-  for a missing non-sensitive detail. Do not infer a receiving store from a prior task.
-- Required: an authorized same-origin request session or the verified owner HTTP
-  login contract, target store mapping and the operation's applicable business contract.
-  A browser process is unnecessary for known direct HTTP operations.
-- Use this order: **verified direct API → configured lightweight headless browser →
-  Tabbit browser control**. Reuse an existing authorized agent/fingerprint/Playwright
-  context's request channel at tier 1. Tier 2 may use an already configured Obscura,
-  CloakBrowser or Playwright headless route; do not assume installation or claim speed
-  measurements. Tier 3 applies only when the earlier tiers cannot complete that step,
-  or the user explicitly chooses Tabbit. Load the chosen tool's installed guidance.
-- For setup and operations outside the configured quick lookup, first read
-  [Access and scope](references/access-and-scope.md) for credential aliases, private
-  local fallback and test authorization. Keep credentials and cookies private.
+- Use the current request and [CLI setup](references/p9-pospal-cli.md#identity-and-setup).
+  The external CLI needs Python 3.10+ and trusted runtime access to the tenant
+  for real operations. A new local install uses Git, `venv` and `pip`.
+  If the command is unavailable follow the access order above.
+  No sibling skill is required. Continue independent preparation while resolving gaps.
+- Only for a permitted gap, read [Access and scope](references/access-and-scope.md)
+  for account aliases, authorized in-memory HTTP sessions, private local setup,
+  browser tools and test scope. The following helpers are alternatives for gaps.
 - Existing Node helpers use Node.js 24+ standard library. The direct helper accepts an
   existing APIRequestContext or an installed Playwright 1.46+ `request.newContext()` factory;
   it never launches a browser. Another authorized in-memory HTTP/CookieJar transport
   may use the same contracts. See [Direct API](references/direct-api.md) for executable
   examples, encoding and independent readback. No persistent cookie export is needed.
-- For an authorized immediate retail/member adjustment, use
-  [Price schedule](references/price-schedule.md): Python is the primary prepare/apply
-  CLI; the retained Node module serves an existing authorized adapter. Match exact
-  affected stores and member categories, preserve other fields and keep the private
-  once-only journal. Choose one implementation for the operation.
-- For adding zero-stock variants to an existing ordinary group and setting their
-  initial prices, use [Product variants](references/product-variants.md). Python is
-  primary; retain the Node module/authorized request adapter. Supply all existing
-  group members in each approved store, explicit new barcodes and selected member
-  prices. Preserve source/default records and use the exact-new-product copy route.
-  Existing product price changes continue through the price-schedule helper above.
-- For a complete catalogue check or authorized Normal-price alignment to each SKU's
-  current retail, use [Normal price audit](references/normal-price-audit.md). It covers
-  explicit and missing-tier fallback differences, enabled/disabled scope, per-store
-  batches and a final full rescan. Python is primary; retain the Node implementation
-  for existing authorized contexts. Pass the verified Normal category owner separately
-  from the operation and affected stores. Do not replay a completed adjustment when
-  the current request is only to maintain or test the skill.
+- For authorized gaps choose one implementation per operation. Use the
+  documented Python helper or the retained Node adapter for an approved
+  existing integration. Keep the private journal and protected fields.
+  - [Immediate price changes](references/price-schedule.md) require the exact
+    assigned stores and existing member categories.
+  - [New variants](references/product-variants.md) require the complete group,
+    new barcodes and initial prices. Preserve the default and copy only new
+    zero-stock variants. Later price changes use the schedule workflow.
+  - [Normal price audit](references/normal-price-audit.md) checks explicit
+    and missing tiers, enabled/disabled scope, the verified category owner,
+    per-store correction batches and the final complete rescan.
 
 ## Workflow for other operations
 
-1. **Establish context.** Apply Access and scope and Direct API. Reuse the current
-   request session or establish the verified owner HTTP session. Match the expected
-   store and identity via the runner's authenticated selector or `/Setting/Info`
-   as specified in Access and scope. Use the known API's actual
-   result to check access; inspect a page only for an unresolved identity, interaction
-   or unknown/drifting contract, following the three-tier order. Keep
-   session credentials in memory; report non-sensitive aliases and capability results.
-   Deliver requested member fields only through the authorized private output route.
-   A missing menu is not permission to try another account.
-2. **Choose the operation.** Read only the relevant reference below. Distinguish
-   historical execution, page/static inspection, official instructions and a workflow
-   still awaiting tenant validation using [Evidence](references/evidence-and-validation.md).
+1. **Establish context.** Apply the access order above. Use CLI `check` or `stores`
+   when identity or store visibility is requested. For a permitted supplemental
+   operation, independently bind its session, actor and store using the verified
+   selector or `/Setting/Info` as documented in Access and scope. A missing menu
+   grants no additional permission. Keep member data private.
+2. **Choose the operation.** Check current CLI capabilities for the exact action.
+   See [command examples](references/p9-pospal-cli.md#commands-by-task) and load
+   only relevant domain guidance.
+   Use [Evidence](references/evidence-and-validation.md) to distinguish earlier
+   execution, inspection, documentation and pending tenant validation.
 
    | Requested work | Read |
    | --- | --- |
@@ -194,19 +173,17 @@ caller. A dependency does not extend the user's authorization or account permiss
    | Scheduled pricing, discount/package activity, owned coupon or independent count card | [Pricing and marketing](references/pricing-and-marketing.md) |
    | Other visible modules, missing setup, permissions or failure | [Access and scope](references/access-and-scope.md) |
 
-3. **Prepare the exact change.** Read fresh objects through the applicable verified
-   business API. Do not reopen the editor for every known operation. Observe that
-   same form only when its contract is unknown or has drifted.
-   Match store-scoped IDs without losing 64-bit precision. Establish the fields,
-   stock, entitlements and related objects the requested action can affect. Apply the
-   existing authorization; ask only if a necessary scope decision is still missing.
-4. **Execute and reconcile.** Prefer the verified same-origin business API with the
-   current identity and in-memory cookies. Preserve encoding, ownership and request
-   protections. Submit each mutation once. Make new independent detail/list requests
-   and, for inventory or entitlements, query the relevant ledger and balance.
-   Use a page only for an interaction/UI-only branch or contract observation; return
-   to API when possible. Switching tiers never repeats an uncertain save.
-   Saving a definition is not evidence that a sale, redemption or receipt occurred.
+3. **Prepare the exact change.** Read fresh scoped records through the CLI.
+   Supplement missing fields with the verified operation's full native details.
+   Match IDs without losing 64-bit precision. Establish effects on stock,
+   entitlements, related objects and protected fields. Resolve material gaps
+   before mutation. Never submit a search result as a writable record.
+4. **Execute and reconcile.** Apply the CLI-first order to each mutation and
+   verification. Preserve encoding, ownership and request protections.
+   Submit each mutation once. Keep the writer's own safety checks. Use fresh
+   CLI reads wherever supported for independent verification, plus any required
+   detail, ledger and balance checks. Saving a definition cannot prove a sale,
+   redemption or receipt.
 5. **Hand over.** Report the result, verification and remaining gaps below. Keep all
    production information outside this package and version control. Do not import
    historical scripts, orders, account files, member records or browser state.
@@ -222,13 +199,11 @@ privately or deliver a controlled export to the approved destination. Keep unrel
 people/fields, credentials, coupon secrets and session identifiers out of reports,
 logs and version control. Do not deny an authorized query merely because it concerns members.
 
-On permission denial, rejected credentials or required missing setup, pause dependent
-work and use the secure setup guidance in Access and scope. Do not switch to a more
-privileged account or evade a control. A timeout, HTTP 500, blank body, unexpected
-HTML or a lost browser connection can leave a successful write behind: read the
-business outcome before any further mutation. Retry a failed read once after checking
-the session; never automatically replay a write whose outcome is uncertain. Report
-the partial result and unresolved state if independent reconciliation is unavailable.
+For incomplete or failed reads follow the [CLI checks](references/p9-pospal-cli.md#validate-the-result).
+For any route, stop on denial, credential rejection or mismatched identity.
+A timeout, HTTP 500, blank body, unexpected HTML or lost connection can leave
+a successful write behind. Check the journal and actual records. Block further
+mutation of that object until reconciled, and report any uncertainty.
 
 ## Completion checks
 
@@ -242,9 +217,11 @@ the partial result and unresolved state if independent reconciliation is unavail
 
 ## Example requests
 
-- “Using the authorized PosPal session API, check this store's permissions and add an alternate
+- “Using the authorized PosPal account, check this store's permissions and add an alternate
   barcode to the specified existing product without changing stock.”
 - “请在银豹网页后台核对指定门店的采购单，按本批实收数量入库并回查库存。”
+- “Preview the impact of changing this barcode's retail price to 17.00 in RR only.”
+- “只看 RR 这件商品改到 17.00 的影响，不执行调价。”
 - “Check the stock and selling price of this product at both stores in PosPal.”
 - “查银豹里这个商品两店各有多少库存、卖多少钱，同名商品保留条码。”
 - “用 London 账号查总店、CW 和 RR 的库存，三处分别列出。”

@@ -12,15 +12,22 @@ When using Slack, read the full relevant message, continuations and thread, not 
 the first post or a rendered table. Reconcile the applicable delivery-sheet rows for
 each involved store with photos and complete supplier originals. Reuse an already
 completed predecessor manifest and its publishing status; do not send or append again.
-RR and Bow name the same store. Canonicalize that alias before counting stores or work.
+RR and Bow name the same store. Use `--store RR` once for that CLI target.
 Use Europe/London for the business delivery date; preserve a different server-generated
 document date/number rather than editing it or treating the difference alone as a duplicate.
 
 ## Product identity before barcode
 
-Through the installed foundation, read all relevant stores' current main and extended
-codes, product names/aliases, supplier product code, series, language, edition/version,
-pack quantity, specifications, group/parent links and relevant inventory/history.
+Use P9 PosPal CLI first through `p9-pospal-web`. For each authorized target,
+search `products` by name and aliases, then one exact `--barcode` per main
+or extra code. Check `--disabled` separately for collisions. Match local
+`id`, business `uid`, current status and all scanning codes. Check `stock`,
+`stock-history` and `categories` where relevant. Preserve distinct candidates.
+For fields outside CLI coverage use the foundation's authorized supplementary
+details. Verify supplier product code, series, language, edition/version, pack
+quantity, unit conversions, specifications, group membership, parent links and
+stock mode before relying on a match. If pagination, identity or required
+evidence is incomplete, leave the affected decision unresolved.
 Use bounded complete searches, not a first-page barcode miss. Preserve scanned codes
 as text with leading zeros. Product code, short code and barcode are separate fields:
 for example, a GW short code such as `83-113` is not its full supplier Product code.
@@ -50,9 +57,12 @@ with another SKU before saving; normalization does not establish product identit
 
 ## All-store catalog scope
 
-The current P9 starting roster is London head office, Bow (RR) and CW. Obtain the
-actual current roster and per-store IDs through the foundation and authorized project
-context. A selector's visible rows alone do not prove organization completeness.
+For an authorized all-store catalog task, confirm the current roster and
+per-store IDs from approved project context and foundation checks. London,
+RR/Bow and CW are a starting reference only. Run CLI `check` and `stores` for
+explicit targets. The result covers requested mappings only. Neither a selector
+nor the CLI capability list establishes the full organization. A narrower lookup
+stays within its own scope. Resolve missing all-store authority before creation.
 Include newly confirmed actual stores; do not freeze three stores or historical IDs.
 If the roster/access is incomplete, disclose the missing stores instead of claiming
 all-store completion. Never switch credentials to evade a store permission denial.
@@ -60,11 +70,13 @@ all-store completion. Never switch credentials to evade a store permission denia
 New products are always created across the verified full actual-store set. Necessary
 aliases/new specs and currently authorized price changes follow the user's all-store
 catalog rule too. The receipt target controls inventory only, not this catalog scope.
-Use a verified copy-to-store capability when the foundation provides one; otherwise
-use its established per-store workflow. Map returned IDs independently in each store.
-If a target lacks the parent/family, establish it with a verified method; do not borrow
-another store's UID or manufacture a group. Avoid a second create when copying already
-created that target. Independently verify each result and retain old specs/history.
+Check current CLI capabilities first for each authorized change, including
+copies and packaging links. Prefer a verified copy-to-store action when applicable
+or follow the per-store workflow. Use an authorized foundation alternative only
+for the missing action or if the CLI is unavailable. Recheck through the CLI first.
+Map returned IDs independently in each store. If a target lacks the parent/family,
+establish it with a verified method. Never borrow another store's ID or assume
+matching UIDs. Avoid a second create when a copy already created that target. Independently verify each result and retain old specs/history.
 
 Copy/create does not copy inventory quantities or receive goods. Preserve unrelated
 existing prices, member/tier prices, tags, tax, suppliers and stock. Zero opening stock
@@ -124,6 +136,10 @@ For stocktakes compare sealed boxes and loose packs separately, then check
 the unpack when they open it. Catalog setup never performs that movement.
 
 ## Metadata, selling prices and costs
+
+Check existing `sellPrice` through the foundation's CLI. For customer price
+questions retain the separate member and promotion checks. Use `prices impact`
+or `prices plan` for supported proposed changes. Neither establishes execution.
 
 Match first, then reuse appropriate existing category, brand, supplier and tax-field/
 tag definitions. Do not create near-duplicate metadata. Unknown tax treatment is an

@@ -2,12 +2,21 @@
 
 ## Member lookup, creation, editing and deletion
 
-Use [member jobs](operations.md) for exact-number queries, ordinary new members,
-basic profile changes, contact changes and reviewed single deletion. The runner
-requires a private output file for customer data. Use the Games adapter below
-for individual interest changes.
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for every authorized operation,
+including member creation, updates, Games interests, deletion and verification.
+Check the installed capabilities for the exact action. Use `members` and
+`recharges` as requested. `members` filters by creation store. Narrow targeted queries
+with `--keyword`. Add `--identify` only when explicitly authorized to read
+the matched names and card numbers. A missing row cannot rule out sharing,
+another creation store or an inactive record. Do not widen scope to search.
 
-Use known member APIs first: `/Customer/LoadCustomerSummary`, `/Customer/LoadCustomersByPage`
+Only for an authorized gap or unavailable CLI use the fallback
+[member jobs](operations.md) for details, ordinary creation, basic profile or
+contact changes and reviewed single deletion, or the Games adapter below for
+individual interests. The runner requires a private output file for customer
+data. Keep its checks and return to the CLI first for independent readback.
+
+Supplement missing details via `/Customer/LoadCustomerSummary`, `/Customer/LoadCustomersByPage`
 and `/Customer/FindCustomer` within the exact target store/sharing scope. Search only the
 requested scope and independently inspect the matched detail. Member number, business
 UID, row ID, phone and display name are different identifiers; do not act on a name-only
@@ -20,8 +29,8 @@ echoing raw responses or including extra member fields in progress messages.
   Do not claim all members were searched without completing the required pagination.
 - **Create:** check for an existing member first. Use the current form's required
   fields, level, ownership and store defaults. If the creation contract is already
-  verified, use it directly; otherwise observe the normal create form under tier 2,
-  then tier 3 only when needed. Do not guess a write endpoint. Do not fabricate a phone/email or clone
+  verified, use it within scope. Otherwise observe the normal create form via
+  the [approved fallback](access-and-scope.md). Do not guess a write endpoint. Do not fabricate a phone/email or clone
   another member's data. Reopen the result independently. Initial balance, points,
   card rights remain separate from basic creation. Apply the deployment-specific
   Games initialization rule below after confirming the current definition.
@@ -34,8 +43,8 @@ echoing raw responses or including extra member fields in progress messages.
 - **Delete:** confirm exact identity, shared-store scope, balances, points, coupons,
   remaining count-card uses and history. Use current authorized delete/archive
   controls/contract; do not guess whether deletion is reversible or removes history.
-  When only the documented page route is known, observe it under the headless-then-
-  Tabbit fallback, establish the request and return to API when possible. An
+  When only the documented page route is known, observe it via the approved
+  browser fallback and verify the request. An
   explicitly designated test member may be cleaned up under the test policy, but
   real linked rights/stock/financial effects still need their own scope. A deletion
   blocker is a result to report, not a reason to clear balances or detach real records.
@@ -140,14 +149,16 @@ If malformed, do not repair by silently replacing it with all zero.
 
 ## Authorized web save and independent readback
 
-The runnable `openSession(...).updateGames(...)` flow in [Direct API](direct-api.md)
-implements the following sequence and independent archive checks. It reuses the
-normal web business requests; no browser process is required for this known contract.
+For an authorized Games update use the CLI first. Require full preservation
+and independent readback of the 76-character value. For an approved gap the
+`openSession(...).updateGames(...)` flow in [Direct API](direct-api.md)
+implements the following sequence and independent archive checks. It uses
+normal web requests without a browser process.
 
-Use the verified direct API for the full 76-character value. The historical
+The historical
 `maxlength=20` textbox cannot represent it, but that is not the API's capacity.
 No page opening or DOM-limit modification is needed for the known contract. Observe
-the same business form only if its schema/contract drifts, under tier 2 then tier 3.
+the same form via the approved browser fallback only if the contract drifts.
 Do not use expired cookies, copied tokens, native/private API credentials or another
 account to bypass the UI's permissions.
 

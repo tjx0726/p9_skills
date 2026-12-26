@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare, submit once and verify immediate PosPal retail/member price schedules."""
+"""Use p9-pospal first for every operation. Check current capabilities before
+using this immediate retail/member schedule helper for authorized gaps.
+The default prepares a plan offline.
+Only use --apply for a separately authorized, once-only submission."""
 
 import copy
 from datetime import datetime, timedelta

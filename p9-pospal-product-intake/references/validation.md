@@ -12,6 +12,29 @@ Its execution parameters, private originals, real IDs/accounts and business scri
 are not bundled. Current user corrections override the older supplier-specific
 “changed package implies new spec” shortcut.
 
+## P9 PosPal CLI review (2026-12-26)
+
+Local change on `473b7cd`, Codex desktop, isolated copies. The installed
+`p9-pospal-web` foundation now runs P9 PosPal CLI first. Keep the existing
+manifest and use `RR` for Bow at the CLI boundary. The fixture's `Bow` key
+remains valid. Require full roster and packaging evidence regardless of route.
+
+- **P8 routing review.** Merge P8 facts over P1. The synthetic CLI supports
+  protected alias edits. Expect each save and independent recheck through
+  the CLI, even with a browser open. Preserve all three stores' original SKU
+  identities and stock. `mockCliSupport` describes test conditions only.
+- **Pass, static review.** Metadata, bilingual examples, local links, catalog,
+  required foundation, missing-dependency cases and all ten fixture definitions
+  were checked. No login code, new settings, writer or script dependency added.
+- **P7 regression prompt.** Use the [synthetic cases](../tests/scenarios.json).
+  With a browser open, check only Bow's barcode and an exhausted, incomplete
+  search. Expect London profile, RR only, CLI first, unresolved identity, no
+  browser retry, no catalog or stock change. The incomplete lookup rule and
+  expected outcome were reviewed against the workflow.
+- **Unverified.** No new independent evaluator, automatic discovery, language,
+  cross-model, minimum-host, Cloud or live runs. The earlier checklist and
+  business simulations below refer to their dated versions.
+
 ## Booster regression case P6
 
 Use the [mixed-mode fixture](../tests/scenarios.json) to check new packaging links.

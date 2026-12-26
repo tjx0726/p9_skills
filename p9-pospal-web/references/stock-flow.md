@@ -2,12 +2,26 @@
 
 Read [Products](products.md) when product/unit identity or packaging is involved.
 Use current permissions and the [test policy](access-and-scope.md#action-scope-and-tests).
-Use applicable verified direct HTTP contracts first. Only an unknown/drifting or
-UI-only branch needs form observation under the headless-then-Tabbit fallback order.
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for every operation. Check current
+capabilities for each purchase, approval, receipt, confirmation, transfer and
+dispatch. Run the applicable reads before each stage and repeat them
+independently for reconciliation.
+
+- Establish the selected store's exact `products` and `stock` baselines. Check
+  `purchases` for the supplier, document number, status and received totals.
+  Use `flows` for the linked document numbers, stores and status, `movements` for
+  paid/gift lines and `stock-history` for the single SKU's movement direction and
+  reference. Verify the authorized date range and all pages. For transfers match
+  both sides and distinguish a shared row from two movements.
+- Verify every line, prior paid/gift balance, pending confirmation, unit
+  conversion, approval and protected field. Use the native contracts below
+  only for a specific authorized capability gap or unavailable CLI.
+  Respect the [fallback order](access-and-scope.md). If evidence is incomplete
+  or identity is uncertain, hold dependent actions and never infer a missing order.
+
 Historical order IDs and scripts are never a new batch's parameters.
 
-Use [purchase and transfer jobs](operations.md) for the supported ordinary
-branches. “Receive the two paid units and one gift only” and “只入库两件正品和一件赠品”
+The fallback [purchase and transfer jobs](operations.md) cover ordinary branches. “Receive the two paid units and one gift only” and “只入库两件正品和一件赠品”
 both require the existing order's ID, previous paid and gift counts, current
 receipt quantities and cost. Skip all unrelated stages.
 
@@ -23,22 +37,24 @@ receipt quantities and cost. Skip all unrelated stages.
 2. Search current purchase and stock-flow lists for the supplier/reference/remark,
    relevant dates and target store before creation. Include drafts, pending receipts
    and relevant stock-flow types; do not search only completed type-12 receipts.
-3. Read the purchase-create defaults/configuration directly from
-   `GET /ProductPurchase/AddNewProductPurchase` using the authorized request context.
-   Parse its known data/input values in memory; a browser page visit is not required.
-   Keep its generated internal number,
+3. Obtain fresh purchase defaults and configuration via the CLI first.
+   For an approved gap use `GET /ProductPurchase/AddNewProductPurchase`
+   within the authorized request context and parse its input values in memory.
+   Keep the generated internal number,
    date-input value and defaults. Put external references in their proper field or
    remarks; do not manufacture an internal number from an older order.
 4. Add the exact mapped lines. Convert pack quantities to the chosen receiving unit
    once. Use the procurement form's own tax fields, not product custom attributes.
    Confirm warehouse/area, supplier restrictions and quality/approval requirements.
-5. `POST /ProductPurchase/CreateProductPurchase` once and obtain `purchaseId` with
-   `successed=true`. Independently query the
-   purchase list/detail and check store, supplier, lines, units, quantities and amount.
+5. Create once through the CLI first and obtain the real purchase ID. For the
+   direct fallback, `POST /ProductPurchase/CreateProductPurchase` must return
+   `purchaseId` with `successed=true`. Independently query the purchase list
+   and detail. Check store, supplier, lines, units, quantities and amount.
    Creation alone does not prove approval or receipt.
-6. Read actual state/workflow from `POST /ProductPurchase/FindProductPurchaseWithItems`
-   (`id`, `mergeModify=false`) and the list. If pending approval, use an applicable
-   authorized confirm/audit contract and reread the state. The mapped
+6. Recheck actual state and workflow through the CLI first. For a detail gap
+   use `POST /ProductPurchase/FindProductPurchaseWithItems` (`id`, `mergeModify=false`)
+   and reconcile with the list. If approval is pending and authorized, check
+   current CLI approval support, approve once and reread the state. The fallback
    `/ProductPurchase/AuditProductPurchase` is source-derived, not independently executed
    in the cited auto-approved batch; observe that form if its applicability is unresolved.
    If already approved/waiting
@@ -70,15 +86,14 @@ Read current received, pending-confirmation and remaining quantities before ever
 receipt. Do not receive the same units twice or exceed the outstanding authorized
 amount. A duplicate/pending warning requires reconciliation, not suppression.
 
-- **Direct route:** from the existing approved purchase use the verified
-  `POST /ProductPurchase/CreateStockFlowIn` contract for `商品直接入库`.
+- **Direct route:** use the CLI first for `商品直接入库` on the existing approved
+  purchase. The fallback contract is `POST /ProductPurchase/CreateStockFlowIn`.
   Use only when the actual workflow permits it and required warehouse,
   quality and confirmation selections are satisfied. Continue from the real purchase
   ID; do not create an unrelated generic inbound order to make the stock match.
-- **Staged route:** use the known receive/create-inbound contract when that pending
-  workflow is established; otherwise observe it under tier 2, then tier 3 if needed.
-  Save the actual
-  received lines, then inspect the generated pending inbound record. Confirm receipt
+- **Staged route:** check the CLI separately for inbound creation and confirmation.
+  For a gap use the verified contract, then the approved browser fallback if needed.
+  Save the actual received lines, then inspect the generated pending inbound record. Confirm receipt
   only when that role and the request authorize it. Partial receipt remains partial;
   keep the outstanding lines and do not mark them received for a tidy status.
 - If a required area, batch, serial, quality result or approver is unknown, complete
@@ -114,7 +129,8 @@ Reconcile three independent views, not just the save response:
 2. Inbound detail/ledger: correct purchase, store, supplier, confirmation and each
    `stockFlowItems` line's product UID, `updateStock`, unit cost and amount.
 3. Fresh product stock: increments equal the receipt in the actual stock unit. Do not
-   double-count box and piece quantities. Non-target stores and old specs are intact.
+   double-count box and piece quantities. Check non-target stores and old specs
+   only where authorized and report unverified safeguards explicitly.
 
 Historical derived fields such as detail DTO `StockFlowQuantity` / `ConfirmQuantity`
 or `TotalQuantity` / `TotalAmount` sometimes remained zero while purchase-list totals,
@@ -128,15 +144,15 @@ its authorized financial action and independent proof.
 ## Independent inbound without a purchase order
 
 Official [inbound instructions](https://blog.pospal.cn/kb/2129) document
-`商品 → 货流 → 货流管理 → 进货`. Use this for an authorized independent receipt.
+`商品 → 货流 → 货流管理 → 进货`. Use the CLI first for an authorized independent
+receipt. These menu instructions describe the fallback.
 If a matching purchase already exists, continue that original purchase instead of
 creating a second inbound for the same goods.
 
 This independent-inbound section has a documented page workflow, rather than a
-fully established request payload in this package. Prefer any already verified
-applicable business contract; otherwise observe this form with the configured
-lightweight headless route and use Tabbit only at tier 3. Return to direct API once
-the exact contract is established. Do not substitute the purchase-linked endpoint
+fully established request payload in this package. For a separately authorized
+receipt use a verified applicable contract or observe the form via the approved
+browser fallback. Do not substitute the purchase-linked endpoint
 without a purchase ID or guess a similarly named generic endpoint.
 
 Select the current store and, when applicable, supplier. Add the exact SKU, actual
@@ -153,9 +169,10 @@ execute it live. Preserve the same once-only and uncertain-outcome rules as abov
 
 ## Two-store transfer
 
-P9 uses **one London owner session** for all three authorized stages, including
-both branch confirmations. CW and RR/Bow are document and inventory scopes.
-Keep London as the actor. Bind the same chain of business and numeric IDs across
+Use the **same verified London owner** for all three authorized stages,
+including both branch confirmations. Use the CLI first at every stage.
+Verify the actor in each session. CW and RR/Bow are document and inventory
+scopes. The form contracts below apply only to authorized gaps. Bind the same chain of business and numeric IDs across
 all steps. Stop on a scope or permission failure.
 
 1. Confirm source and destination separately, including their live roles, exact SKU
@@ -165,17 +182,18 @@ all steps. Stop on a scope or permission failure.
    `/StockFlow/LoadUserProcessSetting` used `processType=5`. `ConfirmStockOut` and
    `ConfirmStockIn` influenced whether submission, dispatch and receipt were separate.
    An empty workflow object is not proof that all approvals are disabled.
-3. From London submit the established `/StockFlow/CreateStockFlowOut`
-   form once. Independently query it, check
+3. Create the transfer once from London. The fallback form is
+   `/StockFlow/CreateStockFlowOut`. Independently query it, check
    the exact destination/lines and distinguish the outward numeric ID, inward numeric
    ID, business UID, displayed document number and any merged display ID.
-4. If dispatch is pending, use the applicable captured
-   `/StockFlow/ConfirmStockFlowOutAndCreateStockFlowIn` contract. If the known workflow
+4. If dispatch is pending, dispatch once when authorized. The fallback is
+   `/StockFlow/ConfirmStockFlowOutAndCreateStockFlowIn`. If the known workflow
    combines submit/dispatch, use that branch once; observe an unestablished combined
-   branch with tier 2 / tier 3 rather than guessing its request.
+   branch with the approved browser fallback. Never guess its request.
    Reread the source state and the generated destination inbound record.
-5. Using London, check the destination store on that exact inbound record and use
-   `/StockFlow/ConfirmStockFlowIn` when required. Do not use the outward ID in an inward-confirm request. If the role
+5. Using London, check the destination store on that exact inbound record and
+   confirm receipt when required and authorized. The fallback contract is
+   `/StockFlow/ConfirmStockFlowIn`. Never use the outward ID for receipt. If the role
    can dispatch but cannot receive, report the dispatched/pending-receipt state.
 6. Independently request both records and fresh source/destination stock and movement ledgers.
    Expected movement in equivalent base units is source `-q`, destination `+q`.

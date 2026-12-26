@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Run a private PosPal JSON job. Default mode performs authenticated reads only."""
+"""Use p9-pospal first for every operation. Check current capabilities before
+running private JSON jobs for authorized gaps. Default mode performs authenticated reads.
+Only --apply can submit a separately authorized change."""
 import json
 import os
 from pathlib import Path

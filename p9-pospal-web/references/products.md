@@ -1,27 +1,29 @@
 # Products, alternate barcodes and stock strategies
 
 Evidence levels and source dates are in [Evidence](evidence-and-validation.md).
-The paths below include historically executed direct HTTP contracts. Prefer those
-same-origin business requests when the deployment, schema and authorization match;
-they are not a public API guarantee. Inspect the same form only for an unknown or
-drifting contract, using lightweight headless first and Tabbit only as the third tier.
+Use the [P9 PosPal CLI](p9-pospal-cli.md) first for every operation, including
+creation, copying, edits, barcode changes and assembly links. Check current
+capabilities for each step. Run `products`, `categories`, `stock` and `stock-history`
+as relevant before a change and again for readback. Use the direct contracts
+below only for an authorized gap or unavailable CLI under
+[Access and scope](access-and-scope.md). A failed or denied query never permits
+a different route.
 
 ## Read, edit and create
 
-Use [product jobs](operations.md) for ordinary zero-stock creation, exact copies,
-narrow metadata edits and adding barcode aliases. For example, “Update the
-description only” and “只改商品描述，保留原条码和价格” both use `product.update`.
+The fallback [product jobs](operations.md) cover ordinary zero-stock creation,
+exact copies, narrow metadata edits and barcode aliases. In that runner, “Update
+the description only” and “只改商品描述，保留原条码和价格” both use `product.update`.
 
-For read-only information or current-price requests, use the bundled
-[Product query script](product-query.md) before recreating request/session code.
-It supports keyword, exact barcode/alias and record-ID modes, and retains distinct
-same-name SKUs. Its output is not authorization to edit any returned product.
+For read-only information or prices follow [Product query](product-query.md).
+A lookup never authorizes an edit.
 
-1. Query `/Product/LoadProductSummary` and `/Product/LoadProductsByPage` under the
-   requested store, then `/Product/FindProduct` for exact details. Search the exact
-   barcode and alternate barcodes, then inspect all plausible matches and the detail.
-   Use name, product code, packaging and specification to resolve identity. Read all
-   pages in the selected scope before claiming absence; a first-page miss is not proof.
+1. Use CLI keyword and exact main/alternate barcode searches for plausible
+   matches, including disabled records where relevant. Verify names, product
+   codes, packaging, specifications and history. Read all pages before claiming
+   absence. For unsupported detail fields use the authorized supplemental
+   `/Product/FindProduct` contract on the same store and matched IDs. A barcode
+   miss alone never establishes a new product.
 2. Keep record `id`, business `uid` / `productUid`, store `userId`, `categoryUid` and
    `supplierUid` separate. Category/supplier links use their UID, not their list-row ID.
    Capture numeric JSON IDs losslessly before ordinary JavaScript parsing; see the
@@ -38,9 +40,8 @@ same-name SKUs. Its output is not authorization to edit any returned product.
    Product creation is not purchasing or receiving; use zero opening stock unless the
    user has authorized opening stock. Do not turn a reference price into cost or vice
    versa. Do not synchronize to additional stores without the requested store mapping.
-6. Submit the verified direct save once, request the product detail independently,
-   and compare the exact requested
-   fields plus protected non-target fields. Verify there is one intended product per
+6. Submit the verified save once. Recheck via the CLI and independently
+   reload full details to compare requested and protected fields. Verify there is one intended product per
    barcode and that creation/edit alone caused no unrequested stock movement.
 
 Verified direct HTTP reads include `/Product/LoadProductSummary`, `/Product/LoadProductsByPage` and
@@ -65,7 +66,7 @@ necessarily the actual `buyPrice`. Use current metadata, not a historical label.
    `productExtBarcodes: [{"extBarcode":"TEST-ALIAS-001"}]`, an object array rather
    than a string array. Preserve the current contract; generated lookup IDs should
    not be blindly echoed as writable alias fields.
-4. Save the existing SKU through the known API, query it and the alias independently. Check that it
+4. Save the existing SKU once. Query the main code and alias independently with CLI `products`. Check that it
    resolves to that same business UID and did not change price, specification or stock.
 
 For books, ISBN-10 and its convertible `978` ISBN-13 may be aliases of one edition.
@@ -154,7 +155,7 @@ require separate scope.
 
 The relationship API save proves configuration only. For requested web assemble/unpack
 execution, prefer an already verified web execution contract. If none is known, inspect
-the actual control under tier 2, then tier 3 only when needed; do not invent a native
+the actual control through the approved browser fallback. Do not invent a native
 endpoint. Record the current pair of stocks, units and conversion,
 perform the isolated authorized action once and reconcile both resulting stocks and
 the inventory ledger. If execution exists only in native checkout, report the web

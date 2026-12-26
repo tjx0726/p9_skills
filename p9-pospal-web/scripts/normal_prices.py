@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Audit a complete authorised catalogue and align Normal prices to each sellPrice."""
+"""Use p9-pospal first for every operation. Check current capabilities before
+using this full Normal tier audit for authorised gaps. Only apply an
+authorised alignment to each sellPrice after reviewing the audit."""
 import copy
 from datetime import datetime, timedelta
 from html.parser import HTMLParser

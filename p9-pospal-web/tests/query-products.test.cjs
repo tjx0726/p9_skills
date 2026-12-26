@@ -198,6 +198,7 @@ test('CLI help is self-contained and invalid arguments expose no argument values
   const help = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8', env: {} });
   assert.equal(help.status, 0);
   assert.match(help.stdout, /--barcode/);
+  assert.match(help.stdout, /p9-pospal first/);
   const invalid = spawnSync(process.execPath, [cli, '--password=FAKE-PRIVATE-INPUT'], { encoding: 'utf8', env: {} });
   assert.equal(invalid.status, 1);
   assert.doesNotMatch(invalid.stdout + invalid.stderr, /FAKE-PRIVATE-INPUT/);

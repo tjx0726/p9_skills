@@ -8,7 +8,15 @@ for the approved session. Installing or testing these scripts performs no busine
 
 ## Choose the operation
 
-| Required result | Reusable implementation |
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for each operation. Check current
+support for store visibility, full groups, barcode conflicts (enabled and
+disabled), creation, copy and price changes. Retain every protection check
+and recheck new codes, prices and stock through the CLI first in each approved
+store. A [price preview](p9-pospal-cli.md#price-previews) and a separately
+authorized execution are distinct steps. The helpers below are only for an
+authorized capability gap or unavailable CLI.
+
+| Required result | Fallback implementation |
 | --- | --- |
 | Add variants and set their initial retail and explicitly selected member-category prices | Python [product_variants.py](../scripts/product_variants.py), retained Node [product-variants.cjs](../scripts/product-variants.cjs). |
 | Change existing products' retail and selected existing member tiers to one amount | Existing Python [price_schedule.py](../scripts/price_schedule.py) and Node [price-schedule.cjs](../scripts/price-schedule.cjs); follow [Price schedule](price-schedule.md). They create and verify an immediate adjustment document. |
@@ -113,7 +121,7 @@ verified without another write. Partial results remain incomplete: use the recor
 scope and independently establish any missing action before a separately reviewed
 continuation. Do not delete the journal or rename it to repeat the original job.
 
-## Python primary implementation
+## Python variant helper
 
 Python **3.10+**, standard library only. The bundled imports reuse the established
 access resolver, request transport, private journal and HTML product-row parser.
@@ -139,8 +147,8 @@ An existing authorized Python adapter can call `prepare_plan(job)` and
 `execute_plan(api, plan, journal_path)` directly. `api.post(route, fields)` returns
 lossless decoded JSON; `api.confirm_store()` independently returns `{userId}` after
 verifying the operation identity. Do not relogin when that session is sufficient.
-CLI exit codes: 0 verified/plan produced, 2 reconciliation incomplete, 1 input,
-access, schema or uncertain-write failure. Errors expose a code, not secret data.
+`product_variants.py` returns 0 for a verified result or plan, 2 for incomplete
+reconciliation and 1 for input, access, schema or uncertain-write failure. Errors expose a code, not secret data.
 
 ## Retained Node implementation
 
@@ -169,8 +177,8 @@ const report = await executePlan(api, plan, privateJournal);
 The adapter sends the observed form encoding, checks HTTPS/origin and operation
 identity, blocks redirects and retries, bounds responses and parses 64-bit IDs
 losslessly. Another verified transport may implement the same asynchronous
-`confirmStore() -> {userId}` and `post(route, fields) -> JSON` interface. Node's
-CLI only prepares; `executePlan` is its online API. Each implementation owns its
+`confirmStore() -> {userId}` and `post(route, fields) -> JSON` interface. The bundled Node
+script prepares plans offline and exposes `executePlan` as its online API. Each implementation owns its
 journal fingerprint; do not exchange an in-progress journal between languages.
 
 ## Tests and evidence limits

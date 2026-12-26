@@ -1,5 +1,60 @@
 # Evidence, package review and validation boundaries
 
+## P9 PosPal CLI review (2026-12-26)
+
+Use the [CLI guide](p9-pospal-cli.md) for current routing. All earlier reviews
+describe their own revisions. Their script names, login methods, timing and
+route preferences do not set the current priority.
+
+Review of the local changes on `473b7cd` against CLI `1aad6b9`, schema 1.
+Codex desktop, isolated package copies and local command tests. The optional
+[installation](p9-pospal-cli.md#local-installation) used a public download.
+Business checks used offline synthetic inputs. The Cloud environment and branch
+are the team's specified target. This review did not connect to Cloud or PosPal.
+
+| Test | Expected and observed | Verdict |
+| --- | --- | --- |
+| `capabilities`, command help and synthetic runs | All 31 advertised commands accepted their demo cases. This version advertised 30 web reads including two price previews and a synthetic `prices simulate` command. | Pass |
+| Optional public installation | Installed `tjx0726/p9_pospal` from `main` into a fresh Python 3.15 virtual environment without GitHub sign-in. Verified revision `1aad6b9`, `p9-pospal capabilities` and an RR-only `products --demo` alias lookup outside the checkout. | Pass |
+| Entry point and CLI guide checkout examples | All 25 command lines ran. The 19 web templates were exercised only after substituting `--demo` and synthetic inputs. The one-store native job used only its matching assignment and seed. | Pass |
+| `000-ALIAS` and `000-BOX`, RR and CW | Main/alternate codes resolve to a common string UID with distinct local IDs. Stock flags are separate from product-only results. Purchase, flow, movement and history references matched in the synthetic CW sample. | Pass |
+| RR retail impact and two-store native plan | Checked the requested record scopes and `applied:false`. Two stores and three selected tiers produced eight planned fields. Simulation stayed synthetic. | Pass |
+| `sales ranking --demo --store RR --page-size 1 --max-pages 1` and mixed London/RR `status` | Exit 2 with incomplete pagination or a per-store profile error. No rank for a truncated result. The mixed response retained London and flagged RR. | Pass |
+| Missing or duplicate store, wrong profile, cross-store or disabled ID lookup, unscoped identification, absent enabled SKU and wrong job scope | Eight exit-1 failures on stderr. No account or transport retry. | Pass |
+| Isolated bundled suites and eight help screens | 104 Python tests passed on each of 3.11.17, 3.12.16, 3.14.9 and 3.15.0. Node.js 26.8.2 passed 79 tests including shared fixtures. All eight help screens direct every operation to `p9-pospal` first. | Pass |
+
+### Capability changes
+
+Static routing review only. For an authorized change newly supported by the
+installed CLI, use that command even when a helper exists. If it supports only
+the preview, keep the preview on the CLI and limit the authorized fallback to
+the missing action. Recheck via the CLI first. Denial, a partial result or an
+uncertain submission blocks dependent work. No hypothetical commands were run.
+
+### Review checklist
+
+- [x] **Metadata and bilingual discovery text.** Matching names, valid descriptions,
+  English and Chinese examples and distinct business responsibilities.
+- [x] **Instruction clarity and workflow.** Scope, CLI selection, command checks,
+  partial results, authorized gaps and once-only mutation recovery are explicit.
+- [x] **Context efficiency.** The entry point links to one CLI guide and separate
+  business references. Reports do not require legacy login instructions.
+- [x] **Output, verification and errors.** Reviewed per-store and preview schemas,
+  string IDs, missing values, partial coverage, authorization and hold conditions.
+- [x] **Dependencies and package boundaries.** Internal links resolve in isolated
+  packages. Callers use the installed foundation. The external CLI remains separate.
+- [x] **Runtime, setup and security.** Declared trusted setup and missing-access
+  flow. Synthetic bundled tests cover precedence, denial and changed store identity.
+  No production data, credentials, session transfer or live operations were needed.
+- [x] **Reusable scripts and documentation.** Retained both implementations and
+  existing job formats. Help text, references, catalog and team routing agree.
+  Callers check current CLI capabilities for each step. Helper flags apply
+  only to approved gaps. Keep the private journal across recovery.
+- [ ] **Host selection, output language, weak-model and cross-model tests.**
+  Not run in fresh sessions. No claim about automatic discovery, language overrides,
+  minimum runtimes, other platforms, live permissions, writes, checkout, or Pixie/Dot
+  dispatch and return.
+
 ## Evidence vocabulary
 
 - **Historical executed:** a dated prior operation had independent record readback.
@@ -66,7 +121,7 @@ records, cookies, browser endpoints or historical production payloads.
 
 - [x] **Metadata, language and routing.** Updated English and Chinese discovery
   terms, examples and the catalog. The [price check](product-query.md#price-and-discount-checks)
-  now includes promotions and membership terms by default in the Python CLI.
+  covered promotions and membership terms by default in the bundled Python helper.
   Product-only callers keep their documented interface. Node retains the base
   product schema. Report retail first and distinguish customer eligibility,
   bundle prices and estimates in the user's language.
@@ -207,8 +262,8 @@ the extra fields. The optional store map and parallel CLI are Python-only.
 
 ## Product query revision (2026-11-29)
 
-The existing package now includes the preferred Python `query_products.py` and
-retains `query-products.cjs`, composing `access.cjs` and `direct.cjs`. Task-specific
+That revision added the Python `query_products.py` helper and
+retained `query-products.cjs`, composing `access.cjs` and `direct.cjs`. Task-specific
 paths, accounts and original payloads were removed while generalising the earlier
 query procedure. Both standard-library transports are restricted to login and
 product/store reads. Name
@@ -237,16 +292,13 @@ run for this change; the actual tested versions are recorded above.
 
 See the current review below. Older records retain their original dates and scope.
 
-## Historical API-first revision (2026-11-27)
+## Historical direct API revision (2026-11-27)
 
-The 2026-11-27 revision changed the default route, preserving the invocation name:
-**verified reverse-engineered business API → configured lightweight headless browser
-→ Tabbit control**. A request-only context needs no browser process. Reuse a current
-authorized request channel; otherwise the established owner login can use in-memory
-cookies. Browser interaction is conditional on a real interaction, unresolved identity,
-unknown/drifting contract or UI-only step; return to API afterward. Employee standalone
-HTTP login remains unverified. No Tabbit startup/diagnosis, production login retry or
-historical write replay was performed for this revision.
+That revision prioritized a verified business API, followed by configured
+lightweight headless and Tabbit control. The [CLI guide](p9-pospal-cli.md)
+supersedes that order. Request-only clients needed no browser process.
+Standalone employee HTTP login was unverified for that adapter. No Tabbit
+startup, production login retry or historical write replay was performed.
 
 `direct.cjs` adds a runnable ordinary product read and complete Games
 read/prepare/single-save/independent-readback flow. It composes the existing access

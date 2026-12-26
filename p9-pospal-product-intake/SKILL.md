@@ -6,8 +6,9 @@ description: >-
   authorized catalog across all actual stores, and hand off a verified SKU manifest.
   Use for booster box and pack setup, 商品匹配、商品建档、一品多码、多规格、
   大小商品换算、新版组装拆分、补充包盒拆包、新品全门店同步.
-  Requires p9-pospal-web for backend work; follows delivery reconciliation or sufficient
-  supplied facts. Purchasing and receipt are a separate downstream workflow.
+  Requires p9-pospal-web and uses P9 PosPal CLI first for every PosPal operation.
+  Start with reconciled delivery evidence or sufficient supplied facts.
+  Purchasing and receipt are a separate downstream workflow.
 ---
 
 # P9 PosPal Product Intake
@@ -26,12 +27,18 @@ Use the same execution workflow for English and Chinese requests.
   actual quantities/levels, supplier, business date and exclusions. User corrections
   override earlier documents; establish scope before searching or creating products.
 - **Required foundation:** load installed `p9-pospal-web` through host discovery or
-  explicit `$p9-pospal-web`, then its product reference and relevant access/direct-API
-  guidance. Give it the authorized catalog store scope, objects/fields and shared
-  non-secret manifest. Reuse its identity checks, request context, current contracts,
-  exact IDs, single submissions and independent readback. Expect per-store mappings,
+  explicit `$p9-pospal-web`. Follow its P9 PosPal CLI (`p9-pospal`) guide first,
+  then its product guidance. Pass only the authorized catalog stores, objects,
+  fields and non-secret manifest. Check current CLI capabilities and command
+  help for each step, including changes and verification. Use other methods
+  only for authorized gaps or genuine CLI unavailability. Preserve exact IDs, single submissions and independent
+  readback. Expect store-specific mappings, coverage, evidence sources,
   verified changes and unresolved outcomes. A missing/incompatible foundation pauses
   backend work; explain how to install/enable that skill, rather than reimplement it.
+- **Local CLI setup is optional but recommended.** Reuse a trusted installation
+  or the provisioned Cloud checkout. Otherwise, where permitted, follow the
+  foundation's CLI guide to download and install from the public
+  [P9 PosPal repository](https://github.com/tjx0726/p9_pospal) before first use.
 - **Required upstream prerequisite when evidence is incomplete:** load installed
   `p9-incoming-delivery-processing` for raw photos/messages/documents or an incomplete
   receipt manifest, following its evidence, runtime and recovery references. Give it
@@ -53,15 +60,17 @@ Use the same execution workflow for English and Chinese requests.
 1. **Confirm this batch's scope.** Read [Decisions and handoff](references/decisions-and-handoff.md).
    Use the latest user-confirmed receipt/exclusions, not every line on a packing slip.
    When Slack is evidence, read the complete relevant message and thread plus the
-   applicable CW/RR delivery-sheet rows and supplier originals. Normalize RR to Bow
-   once. Record Europe/London business time and its precision; retain differing server
-   document dates. Finish independent research while asking only for material gaps.
-2. **Inspect existing identity before deciding.** Through the foundation, verify the
-   current full actual-store set, authorized access and per-store product data. The
-   current P9 baseline is London, Bow/RR and CW, not historical IDs or a permanent
-   store count. Query main/extra codes, names/aliases, product code, series, language,
-   version, sale unit, specifications, packaging links and relevant history. A failed
-   barcode search alone never establishes a new product.
+   applicable CW/RR delivery-sheet rows and supplier originals. Map Bow to RR
+   for CLI targets. Record Europe/London business time and its precision.
+   Retain differing server document dates. Finish independent research while asking only for material gaps.
+2. **Inspect existing identity before deciding.** Through the foundation, use
+   CLI `check` and `stores` for the authorized scope. Confirm the actual catalog
+   roster separately. Never infer both shops or London from a login or receipt.
+   Run `products` for names and exact main/extra codes, including disabled checks,
+   `categories` for category IDs and `stock` or `stock-history` for evidence as needed.
+   Follow the [full identity checks](references/decisions-and-handoff.md#product-identity-before-barcode)
+   for product codes, versions, specifications and packaging. A failed or partial
+   search cannot establish absence or justify creation.
 3. **Choose one action per sale unit.** Apply the four-branch decision table: reuse,
    alternate barcode, genuine specification/version, or new product. Keep box and pack
    SKUs distinct. Resolve ambiguous identity or a collision before that line's write;
@@ -75,12 +84,15 @@ Use the same execution workflow for English and Chinese requests.
    a per-store plan preserving existing non-target fields and history. New products
    go to all verified actual stores with zero opening stock; a receiving-store choice
    does not narrow that catalog obligation. Never copy stock or implicitly unpack it.
-5. **Execute the authorized catalog segment.** Call `p9-pospal-web` using its verified
-   API-first workflow and normal fallback order. Prefer a verified copy-to-store
-   capability where available; otherwise use its established per-store create/update
-   procedure. Do not guess a copy endpoint or reuse one store's UID in another. Query
-   actual results independently in every target store. An unknown write outcome stops
-   that object across skills; do not retry through another tool or start purchasing it.
+5. **Execute the authorized catalog segment.** Use the CLI first for each
+   lookup, price preview, creation, copy, edit, packaging link and price change.
+   A preview cannot replace separate authorization or execution. Prefer exact
+   copy-to-store where applicable, otherwise follow the verified per-store
+   procedure. Use a foundation alternative only for the specific approved gap.
+   Never guess a route or reuse another store's record ID. Independently recheck
+   `products` and `stock` via CLI and verify all protected fields and links
+   through the full detail checks. An unknown outcome stops that object across
+   skills. Do not retry through another tool or start purchasing it.
 6. **Deliver the verified handoff.** Update the same manifest with the fields below.
    Distinguish `prepared`, `catalogVerified`, `partial` and `uncertain`; report missing
    store mappings, unapplied price suggestions and blocked lines. The independent
@@ -108,8 +120,10 @@ Catalog authorization does not authorize procurement, stock changes, payment/ref
 Slack/email sending or source-sheet edits. Upstream publishing retains its own scope.
 Creating/testing this skill authorizes no production transaction. For missing identity,
 store, quantity or packaging evidence, withhold the dependent line and ask only for
-that fact. For denied access or uncertain writes use the foundation's stopping and
-readback rules; carry `uncertain` forward rather than treating local file absence as failure.
+that fact. For incomplete results keep verified facts, flag the gaps and hold
+dependent changes. Stop on denial, login failure or store mismatch without
+switching profiles or routes. Follow the foundation's recovery rules for
+uncertain writes and retain `uncertain` until independently reconciled.
 
 ## Example requests
 

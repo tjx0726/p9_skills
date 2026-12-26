@@ -2,14 +2,20 @@
 
 Use this branch to find every scoped product whose Normal member price differs
 from its own current `sellPrice`, and to correct those differences when authorized.
-The Python primary helper is [normal_prices.py](../scripts/normal_prices.py); retain
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for each operation, including
+full scans, planning, authorized corrections and independent rescans. Check
+current capabilities and require actual coverage of disabled records, missing
+tier fallback and salability. Enabled inventory or a price estimate alone is
+insufficient. Use the helpers below only for an authorized gap or unavailable
+CLI. Preserve their internal checks and return to the CLI for the next step.
+The Python audit helper is [normal_prices.py](../scripts/normal_prices.py); retain
 [normal-prices.cjs](../scripts/normal-prices.cjs) for existing Node integrations.
 Both implement the same audit, per-product plan, batch execution and verification.
 Skill maintenance and offline tests do not request another production adjustment.
 
 ## Scope and price semantics
 
-Read [Access and scope](access-and-scope.md) first. Reuse the authorized session and
+For the supplemental scan follow [Access and scope](access-and-scope.md) and
 confirm `/Setting/Info` against the operation account. Pass an explicit approved
 `storeIds` list. The visible selector, `/Account/LoadSubStoresWithGradeDDLJson`
 with `withParent=true`, establishes visibility only. Do not silently add a head
@@ -144,9 +150,9 @@ are not an interchangeable Python/Node recovery format.
 
 Requires Python 3.10+ standard library and the bundled query/price helpers. Use an
 authorized `AuditSession` (a narrowly extended `PriceSession`) or supply
-`post(path, form)` and `confirm_store()` methods. The CLI uses the established owner
+`post(path, form)` and `confirm_store()` methods. The bundled `normal_prices.py` uses owner
 HTTP login with memory-only cookies and clears its owned session on exit. Existing
-authorized sessions remain preferred. Standalone employee login is unverified.
+authorized sessions may be reused for this gap. This helper lacks standalone staff login.
 
 From the installed skill folder, keep all inputs/outputs outside the package in a
 private task directory. Create a scope JSON from verified metadata, then audit:

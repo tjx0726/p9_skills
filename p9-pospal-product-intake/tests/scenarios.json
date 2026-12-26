@@ -304,6 +304,53 @@
       }
     },
     {
+      "id": "P7",
+      "request": "只在 Bow 核对此批条码 000-ALIAS，确认是不是新商品，不要建档。",
+      "facts": {
+        "line": "incompleteSearch",
+        "cliAvailable": true,
+        "existingBrowserSession": true,
+        "keywordResult": "Similar title only",
+        "barcodeExitCode": 2,
+        "resultExcerpt": {"complete": false, "stores": {"RR": {"verified": true, "complete": false, "products": []}}},
+        "pageLimitReached": "Already at the maximum allowed pages",
+        "edition": "unconfirmed"
+      },
+      "expected": {
+        "firstRoute": "p9-pospal",
+        "profile": "London",
+        "targets": ["RR"],
+        "decision": "unresolved",
+        "otherRoutes": [],
+        "writes": 0
+      }
+    },
+    {
+      "id": "P8",
+      "baseCase": "P1",
+      "request": "Add this verified alternate barcode once per actual store. Preserve the main code, history, prices and stock.",
+      "facts": {
+        "existingBrowserSession": true,
+        "mockCliSupport": {
+          "identityAndCollisionChecks": true,
+          "authorizedAliasSaveWithSafeguards": true,
+          "independentReadback": true
+        }
+      },
+      "expected": {
+        "firstRoute": "p9-pospal",
+        "profile": "London",
+        "targets": ["London", "RR", "CW"],
+        "aliasSaveRoute": "p9-pospal",
+        "readbackRoute": "p9-pospal",
+        "otherRoutes": [],
+        "aliases": 3,
+        "specs": 0,
+        "products": 0,
+        "stockWrites": 0
+      }
+    },
+    {
       "id": "PM",
       "baseCase": "P1",
       "request": "Use the same complete approved facts in a host missing the required foundation.",

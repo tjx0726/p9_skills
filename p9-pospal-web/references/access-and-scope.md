@@ -2,29 +2,35 @@
 
 ## Execution priority and session identity
 
-Use this single default order:
+**Use P9 PosPal CLI first for every operation**, including separately authorized
+changes and independent verification, even when a browser or API session is open.
+Follow [command selection and validation](p9-pospal-cli.md). Check current
+capabilities for each step. Only if the CLI is unavailable or lacks a required
+capability, use the authorized options below in order for that part alone.
+Return to the CLI for the next step.
 
-1. **Verified direct business API.** Reuse an authorized agent/fingerprint/Playwright
-   session's request channel, preserving its identity, or establish the known owner
-   session in an independent in-memory CookieJar / `request.newContext()`. No browser
-   launch, page opening, mouse input or cookie export is needed for a known contract.
-2. **Configured lightweight headless browser.** Use an installed, suitable Obscura,
-   CloakBrowser, Playwright headless or equivalent route for employee login, WeChat,
-   verification challenges, unresolved identity, unknown/drifting contracts, UI-only
-   branches or necessary visual checks. Do not assume these packages are installed,
-   benchmark them without evidence or install all of them. Observe the same business
-   form read-only until a write contract and scope are established.
-3. **Tabbit browser control.** Use only if the first two tiers cannot complete that
-   step, or the user explicitly requests Tabbit. Load its installed skill before use.
+1. **Verified business API or bundled helper.** Reuse a suitable authorized
+   request channel with the approved identity, or establish the already approved
+   owner session in an independent in-memory CookieJar / `request.newContext()`.
+   Use only an established contract. No browser or cookie export is needed.
+2. **Browser for a remaining gap.** Follow the host's browser instructions and
+   explicit browser/profile/tab choice. Where no browser is prescribed, use a
+   suitable configured lightweight headless route (Obscura, CloakBrowser or
+   Playwright), then Tabbit if needed. Read the installed tool guidance first.
+   With Tabbit use its stable launcher, tab ownership, recovery and cleanup rules.
+   Inspect the same business form read-only for an interaction, UI-only field,
+   required visual check or unknown contract. Do not install tools speculatively.
 
-Honor an explicitly selected profile/tool. Once a browser establishes a session or
-clarifies a contract, return to tier 1 where possible. A permission/credential rejection
-does not authorize another channel, identity or guessed endpoint. An uncertain write
-must be read back before any further mutation; do not save once per tier.
+Maintain the selected identity and approved scope. A required browser-only
+interaction cannot override a refusal, challenge, rejected login, access error
+or store mismatch. Stop and use the approved same-identity reconnect process.
+Never replay an uncertain write through another route. Do not print profile IDs,
+debugging URLs, ports, browser inventories or session artifacts.
 
-Do not diagnose or start Tabbit for a task that can be completed through the first
-two tiers. A tool-registration error is not a login/permission verdict. Do not print
-profile IDs, debugging URLs, ports, browser instance inventories or session artifacts.
+## Supplemental access only
+
+The following tenant, session, credential and selector procedures apply only
+to approved gaps. They do not configure or replace `p9-pospal`.
 
 Enter through the user's authorized tenant or the [official PosPal site](https://www.pospal.cn/).
 Historical work used `https://beta43.pospal.cn`; that is evidence of one deployment,
@@ -32,8 +38,8 @@ not a universal URL or authorization to select that tenant. Verify HTTPS and the
 destination before entering secrets. Follow the official site's backend link when
 the correct tenant entry is unknown.
 
-**P9 London is the shared read account for London, CW and RR/Bow.** Reuse the
-London session across the requested store reads. A branch filter changes the
+**London is the default login.** For authorized supplemental reads reuse the
+same London session across requested stores. A branch filter changes the
 data requested, not the login identity. Pass only requested target IDs. Do not
 add head-office data to a two-shop report or assume a combined stock balance.
 Retain a specifically selected user or session. Check the actual store scope
@@ -51,14 +57,15 @@ owner account using the authenticated selector. The runner rechecks the actor be
 each submission. For other operations independently read `/Setting/Info`
 and bind its identity/store ID to the expected target in memory.
 A known API's scoped result or refusal establishes
-its actual access outcome; opening its menu is not a prerequisite. Use a browser
-only if that identity cannot be reconciled or the step needs interaction. Do not
+its actual access outcome; opening its menu is not a prerequisite. Stop if identity
+cannot be reconciled. Use a browser only for an approved interaction gap. Do not
 treat login account, head office, field owner and operational store as interchangeable.
 Recheck after a store/session change. Login success is not proof of edit or cross-store rights.
 
 Use [Direct API](direct-api.md) for the owner login sequence and request helper.
-Independent employee HTTP login is unverified: use normal employee web login under
-tier 2 (tier 3 only when necessary), then reuse that same context's request channel.
+The bundled direct helper lacks independent employee login. For an authorized
+staff-only gap use the approved staff request context or normal sign-in flow.
+The separate P9 PosPal CLI supports preconfigured staff and owner logins.
 
 ## Login modes
 
@@ -83,12 +90,14 @@ the approved sign-in/reconnect route; do not try other account blocks automatica
 
 ## Read store information
 
-For **current-store details**, `GET /Setting/Info` is the established direct read.
+Start with CLI `check`, `stores` and, for the signed-in store, `account` as
+applicable. For **additional current-store details** outside CLI coverage,
+`GET /Setting/Info` is the established direct read.
 Match its store ID to the intended session/store, then privately return only the
 requested fields. Parse the returned markup/data in memory; a page visit is a fallback,
 and no save is needed to inspect details.
 
-For a **visible chain-store list**, reuse the established selector data request
+For **additional chain selector details** absent from CLI output, reuse the established selector data request
 `POST /Account/LoadSubStoresWithGradeDDLJson`, with URL-encoded
 `withParent=true` when the selector included the parent store. Do not substitute
 an unauthenticated/HTML GET response for its JSON. Use the known request
@@ -100,13 +109,13 @@ permissions after a requested store switch.
 
 ## Named settings and credential sources
 
-Do not require a new settings system. The selected session can supply access. For a
+These are the **bundled helpers'** settings. For the primary command see
+[CLI setup](p9-pospal-cli.md#identity-and-setup). The selected session can supply access. For a
 new login resolve only the login block and mode. Under the shared London mapping,
 resolve its owner block once, even when only branch data is requested. Reuse established identity/store
-mapping without asking again. If a known store account matches an existing owner
-block and no employee identity was requested, use that owner identity. Infer the
-mode when only one credential set is available; clarify only when both modes are
-usable and there is no established identity. These are supported names, not values:
+mapping without asking again. Use only the designated actor and login mode.
+Clarify an ambiguous identity before using the helper. Never elevate staff to
+owner or use a branch login as an automatic fallback. These are supported names, not values:
 
 | Entry | Purpose and requirement |
 | --- | --- |
@@ -153,8 +162,8 @@ change runtime → binding → local precedence. Existing formats need no migrat
 
 ## Missing setup
 
-Check the declared runtime/secure sources and existing session first. If credentials
-are missing, copy the bundled
+For an authorized legacy operation only, check its declared runtime/secure
+sources and existing session. If credentials are missing and setup is requested, copy the bundled
 [placeholder template](../assets/pospal.env.template) to the project's established
 private settings location or a selected private directory outside the skill package.
 An ignored workspace credential file is allowed; confirm it is ignored before private
@@ -187,8 +196,8 @@ mapping. Local `POSPAL_STORE` / `POSPAL_LOGIN_MODE` are actually read by the res
 use the block key or existing section name, not an unmapped display alias.
 
 For direct owner access, pass these options to `openSession` in [Direct API](direct-api.md).
-The following `fillLogin` example applies only to a required tier-2 interactive step
-or tier-3 Tabbit-equivalent supported input, not every login or operation.
+The following `fillLogin` example applies only to a separately authorized
+interactive step on a supported browser.
 Use an already authorized Playwright-compatible `page` whose current origin/form
 has been verified. Disable tracing, input-value logging, network credential capture
 and filled-form screenshots before handling secrets. If the tool cannot suppress
@@ -233,14 +242,14 @@ verification without a second generic confirmation. Missing target stores, units
 affected non-test objects are real scope questions; historical defaults from another
 project do not answer them.
 
-The user permits testing clearly designated `临时`, `temp`, `test` or equivalent
+Only when live testing is separately authorized, use clearly designated `临时`, `temp`, `test` or equivalent
 objects. Use an unambiguous name/prefix and verify the object is intended for testing;
 a substring in a real customer's name does not make it a test object. Test permission
 covers related test-only create/edit/delete and reversible trials within the requested
 workflow. Do not rename a real object to acquire test permission.
 
-The user designates `void` as the test payment method, excluded from store accounts.
-If a requested web test needs payment, select the current exact `void` option and
+For an authorized P9 payment test, verify the designated `void` method and
+its exclusion from store accounts. If the approved web test needs payment, select the current exact `void` option and
 verify that the tenant's payment record and amount match the test. This does not
 remove inventory deductions, coupon/count-card consumption, member balances or
 relationships to real objects. Check those effects separately. A missing `void`
@@ -254,8 +263,8 @@ Retain audit history; cleanup means the authorized compensating action, not eras
 
 ## Discover other visible modules
 
-For known modules use the established scoped API response/denial first. For unknown
-modules, inspect navigation/search under tier 2, then tier 3 only when needed. Typical
+Check CLI capabilities first for each module and run the matching command. For an authorized visibility or
+interaction gap use the supplemental order above. Typical
 families include stores, product/category/supplier/unit metadata, purchasing,
 inventory/stocktake/loss, transfers, members/levels/custom fields, promotions/cards,
 reports, employee roles, store settings and online channels. This is a discovery list,

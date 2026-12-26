@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Read live PosPal prices, discounts, stock, units, barcodes and status. Python 3.10+."""
+"""Use p9-pospal first for every operation. Check current capabilities before
+using this Python 3.10+ helper for authorized gaps such as missing promotion
+or member terms.
+See references/product-query.md. Never use it to retry denied access."""
 
 import argparse
 from contextlib import contextmanager

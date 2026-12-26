@@ -1,6 +1,28 @@
-# Fast operations · 银豹业务操作
+# Supplemental operations · 银豹业务操作
 
-Run [operations.py](../scripts/operations.py) from the trusted project with Python 3.10+,
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for **every step**, including each
+authorized change and subsequent verification. Check the current capabilities
+and command help for the exact action. The commands below illustrate lookups.
+Apply the same business checks regardless of which route performs the action.
+
+| Request | Steps to try through P9 PosPal CLI first | Evidence to verify |
+| --- | --- | --- |
+| Product | Look up (`products`, `categories`, `stock`), create, copy, edit or link | Full editable fields, alias conflicts, variant links and stock |
+| Price | Check `products` and `prices list`, preview (`prices impact` or `prices plan`), schedule or execute | Rule details, full tiers, execution and effective prices |
+| Transfer | Check `flows`, `movements`, `stock` and `stock-history`, create, dispatch and receive | Linked IDs, exact states, ledger and both balances |
+| Purchase and receipt | Reconcile `purchases`, `flows`, `movements`, `stock` and `stock-history`, create, approve, receive and confirm | Full order lines, pending quantities, gifts, ledger and stock |
+| Member | Scope `members` and `recharges` as requested, inspect and make authorized changes | Identity, protected fields and entitlements |
+
+## Bundled runner for authorized gaps
+
+Use this runner only for a confirmed capability gap or unavailable CLI under
+[Access and scope](access-and-scope.md). For example, `price.inspect`,
+`transfer.inspect`, `purchase.inspect` and `member.get` can supply missing details.
+Return to the CLI for the next step. A failure, refusal or incomplete search does
+not justify running a job. Keep mandatory checks inside the writer even where
+a CLI read overlaps.
+
+For an approved fallback run [operations.py](../scripts/operations.py) from the trusted project with Python 3.10+,
 standard library and system time zone data. Use the [private store map](product-query.md)
 with `sharedLogin` for London and configured owner blocks. The JSON job names **stores**,
 never accounts, endpoints, credentials or cookies. Keep private inputs, outputs and journals
@@ -9,17 +31,19 @@ before choosing a write. An automation request by itself authorizes no business 
 
 ```bash
 umask 077
-ops=.agents/skills/p9-pospal-web/scripts/operations.py
+ops="$skillRoot/scripts/operations.py"
 python3 -B "$ops" --job "$private_job"
-python3 -B "$ops" --job "$private_job" --apply
 ```
 
-The first command does authenticated preflight only. Use the second only for the exact
-authorized action. An explicit write can go straight to `--apply`, which repeats the live
-checks internally. Never treat a preflight as proof of actor rights or completed work.
+Use the installed skill folder for `skillRoot`. The command above performs
+authenticated preflight only. It cannot establish write permission or completion.
+For a separately authorized mutation with all prerequisites satisfied, use
+`python3 -B "$ops" --job "$private_job" --apply` once for that stage.
 For an existing authorized employee session keep its approved adapter and scope.
-This CLI uses owner HTTP access. It reuses the same in-memory London connection for
-cross-store reads. It opens the scoped owner session for the actual write when required.
+This runner requires separately approved owner HTTP access. It reuses an
+in-memory London connection for cross-store reads. Some operations also open a scoped owner session for the
+write. Confirm every required login and store is authorized before invoking the
+runner, including any linked-store checks. Never change actor in response to failure.
 Use a single array of homogeneous product jobs or member reads to share logins.
 For related actions in one process use `OperationBatch` as shown below.
 Bounded workers read independent documents, products and ledgers concurrently.
@@ -43,7 +67,8 @@ Read [products](products.md). Use the intake workflow for product identity and
 all-store coverage. A `template` is a verified ordinary, unitless product. Only its
 category, default supplier, discount mode and base unit are reused. Review those
 choices and all initial prices. A missing description stays empty. A create checks
-the mapped stores for main and alternate barcode conflicts, including disabled SKUs.
+all mapped stores for main and alternate barcode conflicts, including disabled
+SKUs. Do not run it without read authority for that full mapping.
 Use one London creation and separate `product.copy` jobs for approved targets to
 retain the business UID. No branch receives London stock. A copy requires zero source
 stock. Never recreate an existing shared SKU to fill in a missing branch.
@@ -112,8 +137,8 @@ optional `refs` per line, e.g. `{"cw":{"id":"102","uid":"501"}}`, for faster loo
 
 ## Transfers · 调货
 
-Use [the verified form](stock-flow.md#two-store-transfer). Sign in once as London
-for creation, dispatch and receipt. Keep the source and destination store IDs on
+Use [the verified form](stock-flow.md#two-store-transfer). Keep London as the
+actor for creation, dispatch and receipt. Keep the source and destination store IDs on
 the documents. Define the stores and the *same exact reviewed lines* each time.
 Provide the authorized cost in the transfer unit, with the matching valuation basis
 (`last` for last purchase price, `average` for average). Never infer the valuation from retail.
@@ -137,26 +162,37 @@ Check both stocks at each step and the movement ledger at each confirmation.
 Stop on combined workflow or unexpected state. Never force flags or compensate
 with a reverse transfer.
 
-### One login for related actions
+### Reuse the writer session for related actions
 
-Each CLI process closes its session. For stages authorized together, import
+Each runner process closes its session. Batch only stages authorized together
+that each qualify for this fallback. To do so, import
 `operations` from the installed scripts folder in a single short-lived Python
 process. Pass validated private jobs and fresh results. This example assumes
 creation and dispatch are both approved. Only confirm an actual receipt when
 authorized. Keep the receipt job separate if the goods arrive later.
+
+This example assumes a host-supplied `verify_stage(action, result)` that
+raises on missing or inconsistent evidence. It runs the supported independent
+CLI reads from the table above, including linked flows, movements and both
+stocks as applicable, and checks the remaining native details. The CLI and
+writer maintain separate sessions. If no such check is available in the
+process, run one stage at a time and verify it before starting the next.
 
 ```python
 from operations import OperationBatch
 
 with OperationBatch(project) as batch:
     created = batch.run(create_job, apply=True)["results"][0]
+    verify_stage("transfer.create", created)
     links = {k: created[k] for k in ("outId", "outUid", "number")}
     scope = {k: create_job[k] for k in ("source", "destination", "lines", "days") if k in create_job}
     dispatch = dict(scope, **links, action="transfer.dispatch", key=dispatch_key)
     sent = batch.run(dispatch, apply=True)["results"][0]
+    verify_stage("transfer.dispatch", sent)
     if receipt_authorized and physically_received:
         receive = dict(scope, **links, action="transfer.receive", key=receipt_key, inId=sent["inId"])
         received = batch.run(receive, apply=True)["results"][0]
+        verify_stage("transfer.receive", received)
 ```
 
 Use distinct stable keys. The context rechecks the project map and parent scope
@@ -201,7 +237,7 @@ special orders. A header approval does not receive stock.
 
 Read [members and Games](members-and-games.md). Use exact member number and record
 owner. With shared records, use the confirmed owner and review sharing separately.
-Private output is mandatory for `member.get`. Example invocation is
+Use `member.get` only for authorized detail gaps. Private output is mandatory. Example invocation is
 `python3 -B "$ops" --job "$private_job" --out "$new_private_file"`.
 Only the requested fields are written to a new mode-0600 JSON file.
 
@@ -243,7 +279,7 @@ Each submission records an exclusive private `.pospal-operations/<key>.jsonl` un
 the trusted project, with a fingerprint, stages and selected document IDs. Keep this
 directory private, outside version control. Use one project for the same operation.
 On a lost reply the runner attempts readback and never resends. An existing key blocks
-another submission even after failure. Read the journal, then independently reopen
+another submission even after failure. Read the journal, then use the CLI reads in the table and independently reopen
 the affected member, product, price schedule, purchase or transfer. For a missing ID
 search the relevant list by reference, operation key and time. Reconcile each store,
 ledger and outstanding quantity. Never change keys to bypass uncertain state.

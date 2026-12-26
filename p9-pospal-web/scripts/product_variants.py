@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Prepare and create ordinary zero-stock variants in an existing PosPal group."""
+"""Use p9-pospal first for every operation. Check current capabilities before
+using this helper for authorized gaps. Prepare ordinary zero-stock variants
+in an existing group offline. Use --apply only for a separately authorized creation."""
 import copy
 import hashlib
 import json

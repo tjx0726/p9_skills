@@ -315,7 +315,7 @@ function createAuditAdapter(options) {
 }
 async function main(args=process.argv.slice(2)) {
   const {values,positionals}=parseArgs({args,allowPositionals:true,options:{help:{type:'boolean'},snapshot:{type:'string'},after:{type:'string'},output:{type:'string'},'operation-key':{type:'string'},'execution-time':{type:'string'},'batch-size':{type:'string',default:'100'}}});
-  if(values.help){process.stdout.write('Normal price audit module (Node.js 24+). Offline CLI: plan --snapshot FILE --operation-key KEY --execution-time "YYYY-MM-DD HH:mm:ss" [--batch-size 100] [--output PRIVATE_FILE]; verify --snapshot BEFORE --after AFTER. Online scanCatalogue/executePlan use the documented authorised adapter.\n');return;}
+  if(values.help){process.stdout.write('Normal price audit module (Node.js 24+). Offline CLI: plan --snapshot FILE --operation-key KEY --execution-time "YYYY-MM-DD HH:mm:ss" [--batch-size 100] [--output PRIVATE_FILE]; verify --snapshot BEFORE --after AFTER. Use p9-pospal first for every operation. Check current capabilities before using the documented scanCatalogue/executePlan adapter for authorised gaps.\n');return;}
   const read=file=>parseLossless(fs.readFileSync(file,'utf8'));let result;
   if(positionals.length===1 && positionals[0]==='plan')result=preparePlan(read(values.snapshot),values['operation-key'],values['execution-time'],Number(values['batch-size']));
   else if(positionals.length===1 && positionals[0]==='verify')result=verifyCatalogue(read(values.snapshot),read(values.after));

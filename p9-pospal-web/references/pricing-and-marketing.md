@@ -1,9 +1,11 @@
 # Price schedules, promotions, owned coupons and count cards
 
-Prefer applicable verified business APIs. An editor is needed only when a contract
-is unknown/drifting, interaction is required or the branch is UI-only: use a configured
-lightweight headless browser, then Tabbit only at tier 3, and return to API once the
-contract/session is established. Never submit the same uncertain write through each tier.
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for every step, including promotion
+checks, previews, creation, scheduling, issue, sale, redemption and verification.
+Check the installed capabilities for each action. Use the native contracts below
+only for an authorized capability gap or unavailable CLI. Follow
+[Access and scope](access-and-scope.md) for any remaining browser step.
+Never repeat an uncertain write.
 Navigation below comes from official instructions checked on 2026-11-27; it is
 not itself a verified API or a tested save in this session. Apply [Access and scope](access-and-scope.md) to notifications, public
 availability, financial actions, real members and related stock. Creation of a rule,
@@ -11,12 +13,17 @@ issue/sale of an entitlement and redemption are separate outcomes.
 
 ## Price schedules (调价单)
 
+Use `prices list` to verify assigned stores and issuer, `products` for current
+retail and the [CLI preview](p9-pospal-cli.md#price-previews) for a supported
+proposal. A list or preview cannot establish execution or complete tier prices.
+
 For a catalogue-wide Normal-versus-default audit or correction, use
 [Normal price audit](normal-price-audit.md). This separately verified branch keeps
 each SKU's own retail amount, handles missing Normal tiers and preserves discount
 mode, salability and other grades across enabled/disabled store records.
 
-For an explicitly scheduled document use [price.create and price.inspect](operations.md).
+For an explicitly scheduled document, the fallback jobs are
+[price.create and price.inspect](operations.md).
 Input London time and check the returned server time. Prefer a closed Monday
 when timing is flexible. Confirm execution and actual retail and tier prices
 before Tuesday opening. Pending schedules can run late. Never use the immediate
@@ -24,7 +31,7 @@ execution endpoint as a retry.
 
 For the verified immediate retail/existing-member-tier branch, read
 [Price schedule](price-schedule.md) for the exact Save → readback → Batch contract,
-Python primary and retained Node helpers, private journals and full product checks.
+Python and retained Node helpers, private journals and full product checks.
 Its observed execution on 2026-11-29 supersedes the earlier immediate mapping limit
 below for that bounded branch only.
 
@@ -34,9 +41,9 @@ exact products, requested retail/member/wholesale prices and immediate/scheduled
 execution. Verify the tenant's time zone and the form's actual date/time semantics.
 Do not interpret a displayed timestamp using the computer's time zone without proof.
 
-Capture the full current price baseline through known detail APIs, including each
-member category/price tier. Reuse an applicable established schedule contract; if its
-serialization is not established, observe the same editor under tier 2 / tier 3 before
+Capture the full current price baseline through the CLI first, including each
+member category/price tier. For a gap reuse an established schedule contract. If its
+serialization is not established, observe the same editor via the approved fallback before
 writing. A nominally unchanged member price can still write
 per-category `presetPrice` values. Limit the change to authorized stores and fields.
 Save once through the established channel, independently query the schedule and distinguish saved/pending/executed
@@ -69,8 +76,7 @@ the current store price. No rule editor or promotion write is needed.
 The official [older discount/special-price guide](https://blog.pospal.cn/kb/2195)
 uses `营销 → 促销活动 → 打折/特价`. The [new stepped-offer guide](https://blog.pospal.cn/kb/28774)
 uses the marketing toolbox's `梯度优惠` card/search. If no applicable verified API
-contract is already available, these official page instructions guide tier-2
-observation (tier 3 only when needed). Follow the version actually
+contract is available, use these instructions for approved form observation. Follow the version actually
 visible, rather than assuming the old and new forms serialize identically.
 
 Define target stores/products, activity dates and time slots, eligible members,
@@ -90,9 +96,9 @@ isolated test if available, otherwise report that execution remains unverified.
 
 Official [package instructions](https://blog.pospal.cn/kb/28778) use
 `营销 → 工具箱 → 套餐促销`; a category is optional organization, not a prerequisite
-to create unnecessary metadata. Use an established package contract first; this
-package's official navigation is not proof of an executed package-create API. If
-the contract is missing, inspect that editor through tier 2 / tier 3 and choose the
+to create unnecessary metadata. Use an established package contract for this gap.
+Official navigation alone cannot prove a package-create request succeeded. If
+the contract is missing, inspect that editor through the approved fallback and choose the
 authorized components/choice groups, quantities and package price, then store,
 date, member, channel and stacking limits. A promotion package differs from a
 stock-conversion relationship and from a count-card package.
@@ -127,8 +133,8 @@ Report requested member/coupon details privately, and keep codes and raw lists o
 Verified normal-web rule saves used
 `/Promotion/SavePromotionRuleWithPromotionCashBack`; cancellation used
 `/Promotion/CancelCouponCodes`. The rule owner (`couponUserId`) may differ from the
-operating store (`userId`). Use those applicable APIs first with fresh rule/instance
-data; inspect the form only for an unresolved/drifting contract. Do not copy old IDs or payloads.
+operating store (`userId`). Use those applicable APIs for authorized coupon changes with
+fresh rule/instance data. Inspect the form only for an unresolved/drifting contract. Do not copy old IDs or payloads.
 The rule form used `promotionRuleJson`, `promotionCashBackJson` and
 `calcProductSelectionRule`; retain their actual encoding and semantics. Cancellation
 used repeated `codes[]`, `userId`, `promotionCouponUid` and `couponUserId`.
@@ -141,8 +147,8 @@ coupon or extrapolate that behavior to relative validity.
 
 For cancellation query the exact instance and eligible status, then independently
 reread it after the known request. For usage/return requests use a verified web
-contract first; when missing inspect the actual controls under tier 2 / tier 3;
-if execution is offered only in checkout, report the web lookup/configuration result
+contract. When missing inspect the actual controls via the approved fallback.
+If execution is offered only in checkout, report the web lookup/configuration result
 and that gap. Historical independent redemption versus checkout deduction differed;
 do not equate “marked used” with a financial sale or assume cancelled payment restores
 the coupon. Reconcile instance state, use log and any authorized stock/payment effect.
@@ -164,8 +170,8 @@ a member's held entitlement and actual purchase/redemption.
 Known member-entitlement reads include `/Customer/LoadCustomerPassProducts` (`number`)
 and `/Customer/LoadCustomerPassProductChangeLogs` (`customerNumber`, date range and
 the known filters). These establish holdings/history, not a verified rule-creation
-or redemption writer. Use an existing applicable write contract first; when only the
-official page guide is known, observe it under tier 2, then tier 3 only when needed.
+or redemption writer. Use an authorized write contract when verified. Where only
+official navigation is known, inspect the form through the approved fallback.
 Use independent purchase/usage data requests after a write. If a web
 role exposes purchase, issue or consume controls, establish that form's contract and perform
 only the authorized action. If the available guide/control leads solely to native

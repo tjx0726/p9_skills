@@ -206,7 +206,7 @@ async function executePlan(api,plan,journalPath) {
 }
 function main(args=process.argv.slice(2)) {
   const {values} = parseArgs({args,options:{job:{type:'string'},help:{type:'boolean'}}});
-  if (values.help) { process.stdout.write('Node.js 24+ offline plan: node scripts/product-variants.cjs --job PRIVATE_JOB\nOnline: import preparePlan/executePlan with an existing authorized {confirmStore, post} adapter.\n'); return; }
+  if (values.help) { process.stdout.write('Node.js 24+ offline plan: node scripts/product-variants.cjs --job PRIVATE_JOB\nUse p9-pospal first for every operation. Check current capabilities before using this helper for authorized gaps. For authorized creation only, import preparePlan/executePlan with an approved {confirmStore, post} adapter.\n'); return; }
   need(values.job,'JOB_REQUIRED'); process.stdout.write(JSON.stringify(preparePlan(parseLossless(fs.readFileSync(values.job,'utf8'))),null,2)+'\n');
 }
 function createVariantAdapter(options) {

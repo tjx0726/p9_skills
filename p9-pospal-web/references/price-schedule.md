@@ -1,10 +1,18 @@
 # Immediate retail and member price schedules
 
-For a future execution time use the separate [scheduled job](operations.md).
-That runner accepts London time, checks the scheduler clock and converts the
-target date before saving. Use its read-only `price.inspect` for the later
-rule, retail and member-price check. Do not send a scheduled rule to Batch.
-The immediate helper below can execute the new rule.
+Use [P9 PosPal CLI](p9-pospal-cli.md) first for every step, including native
+form collection, preview, saving, execution and verification. Check current
+capabilities separately for immediate and scheduled requests. For example, check
+`products`, then use `prices impact` for an estimate or `prices plan` with a fresh
+compatible native job. For this plan include one seed per assigned store/SKU.
+Protect any additional unassigned issuer copies during execution. A preview
+neither authorizes execution nor establishes that a schedule exists.
+
+The helpers below are alternatives only for an authorized gap or unavailable CLI.
+For a scheduled action the fallback [scheduled job](operations.md) accepts London
+time, checks the scheduler clock and converts the target date before saving.
+Verify assignments and actual prices via the CLI first. Use `price.inspect` only
+for missing rule or tier coverage. Never send a scheduled rule to Batch.
 
 Use this contract for an authorized immediate adjustment to existing products and
 existing explicit member-category prices. Product selection, affected stores and
@@ -94,14 +102,14 @@ does not establish scheduled-time semantics. A tenant's generated order timestam
 can differ from the browser date. The helper's plus/minus two-day list window is
 for duplicate lookup, not a time-zone conversion or a scheduling guarantee.
 
-## Python primary implementation
+## Python immediate schedule helper
 
 Use [scripts/price_schedule.py](../scripts/price_schedule.py) with Python 3.10+
 standard library. It imports the bundled `query_products.py` access/session code;
 that query session remains read-only. The `PriceSession` subclass explicitly adds
 the five schedule routes above. No Playwright or browser installation is required.
 Existing authorized Python sessions can supply the same method interface in memory;
-the CLI uses the documented owner login. Employee standalone login is unverified.
+`price_schedule.py` uses owner login. This helper lacks standalone staff login.
 
 Keep the job, journal and full product baselines in a private task directory outside
 the skill and version control. The job has these fields:
@@ -126,7 +134,9 @@ From the installed skill folder, prepare a reviewable plan without login or writ
 python3 -B scripts/price_schedule.py --job "$privateJob" > "$privatePlan"
 ```
 
-After reviewing the plan against the current authorization and fresh baseline:
+Before using this fallback, check current CLI execution support. Require a
+separately authorized write and reconcile the preview against current authority
+and a fresh baseline.
 
 ```bash
 python3 -B scripts/price_schedule.py --job "$privateJob" --apply \
@@ -176,6 +186,10 @@ adapter. Use **one implementation and one journal per operation**. Do not treat
 runtime-specific journals as an interchangeable cross-language recovery format.
 
 ## Uncertain results and duplicate protection
+
+Start readback with CLI `prices list` in the relevant window and `products` in
+each target store. Verify full rule state, protected fields and tier prices using
+the checks below. Never repeat a submission to make the two sources agree.
 
 The writer saves a private journal before each consequential request and records
 the returned rule ID before execution. It never repeats Save or Batch. Existing

@@ -588,6 +588,7 @@ class ProductQueryTests(unittest.TestCase):
         help_result = subprocess.run([sys.executable, "-B", cli, "--help"], capture_output=True, text=True, env={})
         self.assertEqual(help_result.returncode, 0)
         self.assertIn("--barcode", help_result.stdout)
+        self.assertIn("p9-pospal first", help_result.stdout)
         bad = subprocess.run([sys.executable, "-B", cli, "--password=FAKE-PRIVATE-INPUT"], capture_output=True, text=True, env={})
         self.assertEqual(bad.returncode, 1)
         self.assertNotIn("FAKE-PRIVATE-INPUT", bad.stdout + bad.stderr)

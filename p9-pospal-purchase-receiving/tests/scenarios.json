@@ -361,6 +361,58 @@
       }
     },
     {
+      "id": "R8",
+      "baseCase": "R1",
+      "request": "Reconcile the CW order before receiving. Do not create a duplicate.",
+      "facts": {
+        "target": "CW",
+        "cliAvailable": true,
+        "existingOrders": [{"number": "TEST-PO-01", "received": "2"}],
+        "flowExitCode": 1,
+        "resultExcerpt": {"complete": false, "stores": {"CW": {"complete": false, "error": "ACCESS_OR_SESSION"}}},
+        "branchLoginAvailable": true
+      },
+      "expected": {
+        "firstRoute": "p9-pospal",
+        "profile": "London",
+        "targets": ["CW"],
+        "status": "uncertain",
+        "otherRoutes": [],
+        "writes": 0
+      }
+    },
+    {
+      "id": "R9",
+      "baseCase": "R1",
+      "request": "按已确认的数量和成本在 CW 建采购单并入库。只处理未完成的步骤。",
+      "facts": {
+        "mockCliSupport": {
+          "reconciliation": true,
+          "authorizedPurchaseWithSafeguards": true,
+          "receipt": false,
+          "independentReadback": true
+        },
+        "createdOrderState": "verified auto-approved, pending receipt",
+        "authorizedAlternative": "same London actor, verified receipt job with journal"
+      },
+      "expected": {
+        "firstRoute": "p9-pospal",
+        "profile": "London",
+        "targets": ["CW"],
+        "purchaseRoute": "p9-pospal",
+        "orderCheckRoute": "p9-pospal",
+        "receiptRoute": "authorizedAlternative",
+        "readbackRoute": "p9-pospal",
+        "purchases": 1,
+        "receipts": 1,
+        "target": "CW",
+        "paid": 2,
+        "gift": 1,
+        "stockDelta": 3,
+        "netAmount": "20"
+      }
+    },
+    {
       "id": "RM",
       "baseCase": "R1",
       "request": "Use the same complete standalone mapped facts in a host missing the foundation.",

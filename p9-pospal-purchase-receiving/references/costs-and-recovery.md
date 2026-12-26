@@ -86,11 +86,22 @@ stores. Only the current specified receiving store changes inventory; split supp
 into their appropriate separate purchases. Do not send supplier payments, refund,
 post messages or amend source sheets as part of that authority.
 
-Before creation, have the foundation check actual records using store, supplier,
-business references, exact SKU/unit/quantity and an appropriate date/state window.
-Read pending inbound records too. Server-generated internal numbering/date can differ
-from the Europe/London business day; preserve it and use combined evidence, not a
-date-only duplicate decision. A local artifact's existence/absence is not backend state.
+Use P9 PosPal CLI first through `p9-pospal-web`. Check current capabilities for
+every step, including purchase creation, approval, receipt, confirmation and
+recovery. Use another authorized route only for a confirmed gap or unavailable
+CLI, then return to the CLI for the next step. Use only the receiving store
+and any separately authorized reconciliation targets. Run `purchases` for
+supplier, order number, status and received totals. Cross-check `flows` by
+purchase and flow number, `movements` by SKU, unit, paid/gift quantities and
+confirmation, then `stock` and `stock-history` by exact product. Verify all
+pages in the relevant date/state window. Do not rely solely on a keyword hit.
+
+Use the foundation's authorized detail checks for unsupported evidence, including
+pending inbound records, purchase line balances, conversions, cost and approval.
+Incomplete, ambiguous or denied results block dependent writes. A query or
+preview is never proof of execution. Server-generated
+internal numbering and dates can differ from the Europe/London business day.
+Preserve both and use combined evidence to identify duplicates. A local artifact's existence/absence is not backend state.
 
 | Current independently read state | Next permitted segment |
 | --- | --- |
@@ -115,7 +126,8 @@ purchase lines, pending records, ledger and fresh stock before any further mutat
 
 ## Completion proof and the gift pending-quantity trap
 
-Require three independent backend views through `p9-pospal-web`:
+Recheck through the CLI first after each authorized stage and complete
+missing detail checks through `p9-pospal-web`. Require three independent views.
 
 1. **Purchase:** correct store/supplier, exact SKU/unit and paid/gift/cost/amount lines;
    actual received and remaining paid/gift quantities match this partial/full stage.
@@ -126,7 +138,8 @@ Require three independent backend views through `p9-pospal-web`:
    the complete physical increment.
 3. **Fresh inventory:** each target SKU's delta equals its authorized physical paid
    plus gift receipt in the real stock unit. Non-target stores and reference packs
-   stay unchanged unless a separately authorized stock action exists. Catalog price
+   stay unchanged unless a separately authorized stock action exists. Verify
+   within approved read scope and flag any unverified stores. Catalog price
    synchronization alone must not move their stock.
 
 The observed purchase HTML `unConfirmedStockFlowQuantity` could be **paid + gift**
