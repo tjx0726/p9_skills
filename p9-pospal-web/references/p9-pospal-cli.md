@@ -6,7 +6,7 @@
    document or fixture task needs no live access. Resolve a missing scope before the
    dependent read. Never ask the user to choose a transport when the scope is clear.
 2. **Pixie/Dot** uses the published Codex Cloud environment `p9_pospal`
-   (`tjx0726/p9_pospal`, `main`). Run `./p9-pospal` at that repository's root.
+   (`tjx0726/p9_pospal`, `main`). Its launcher is `./p9-pospal` at that repository's root.
    Pass only approved business inputs through the authorized task channel. A trusted
    local agent reuses a configured checkout or installed `p9-pospal` command.
    When neither is available, [download and install the CLI](#local-installation)
@@ -14,10 +14,11 @@
    No sibling checkout, plugin, browser, store-map file or skill-local login required.
    Keep credentials in the execution environment. Do not copy a checkout or secrets
    into a skill, send credentials with a task, or assume Cloud access proves login.
-3. **Try the CLI first for every operation**, including creation, changes, approvals,
-   receipt, execution, verification and recovery. Run `./p9-pospal capabilities`
-   at the start of the task and refresh it if the runtime changes. For each step
-   check `commands`, `limitations` and the relevant command's `--help`. Consult
+3. **[Check for updates before every use](#check-for-updates-before-every-use).**
+   Update and verify the selected CLI first. Then run `./p9-pospal capabilities`
+   at the start of the task and again after any update. Use the CLI first for
+   every operation, including creation, approvals, execution and verification.
+   Check `commands`, `limitations` and the relevant command's `--help`. Consult
    the documentation shipped with that version as needed. Check the exact
    action, mode, scope, required fields and safeguards. Prefer newly supported
    actions immediately, even with an open session or existing script.
@@ -55,19 +56,75 @@ and business project. This example uses a POSIX shell.
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install "git+https://github.com/tjx0726/p9_pospal.git@main"
-p9-pospal capabilities
 ```
 
 Reuse the environment on later runs. Activate it from the tools directory or
 invoke its `.venv/bin/p9-pospal` by absolute path. Run from the approved working
 directory for the intended configuration. Substitute `p9-pospal` for `./p9-pospal`
 in checkout examples. Repository-relative sample files require the checkout.
-Skip reinstallation and automatic upgrades on routine tasks.
+[Check for updates](#check-for-updates-before-every-use) before invoking the CLI.
 
 If installation is skipped or unavailable, use an approved checkout if present.
 Otherwise follow the unavailable-CLI rule above. Installing public code supplies
 no private configuration or business permissions. A login or store verification
 failure still stops the affected step.
+
+## Check for updates before every use
+
+Check the exact CLI you will invoke **before every use**, including repeat calls
+in the same task. Compare the full commit ID with the current public `main`.
+Two revisions can share a package version. Do not cache a previous check.
+
+```bash
+git ls-remote --exit-code https://github.com/tjx0726/p9_pospal.git refs/heads/main
+```
+
+Compare the first field of the single matching row with the revision below.
+If equal, proceed without reinstalling. If behind, **update first**, then repeat
+both checks and require a match before running the CLI. Refresh `capabilities`
+and the relevant command help after changes.
+
+**Installed command.** In the dedicated virtual environment from the installation
+step, verify that `p9-pospal` and `python3` resolve inside that environment.
+Read only the installed revision, without printing configuration or a source URL.
+
+```bash
+python3 -I - <<'PY'
+import json
+from importlib.metadata import distribution
+
+source = json.loads(distribution("p9-pospal").read_text("direct_url.json") or "{}")
+official = source.get("url") == "https://github.com/tjx0726/p9_pospal.git"
+print(source.get("vcs_info", {}).get("commit_id", "unknown") if official else "unknown")
+PY
+```
+
+Only when an update is needed, run this in that same environment. Reinstallation
+picks up changes even when the package version is unchanged.
+
+```bash
+python3 -m pip install --upgrade --force-reinstall "git+https://github.com/tjx0726/p9_pospal.git@main"
+```
+
+**Checkout or Pixie/Dot.** Compare `git rev-parse HEAD` in the trusted
+`p9_pospal` root. For an outdated, dedicated local checkout, confirm
+`git branch --show-current` returns `main` and `git status --porcelain` is
+empty. Fast-forward it before using `./p9-pospal`.
+
+```bash
+git pull --ff-only https://github.com/tjx0726/p9_pospal.git main
+```
+
+For an outdated managed Cloud checkout, refresh it from the published `main`
+using the host's normal provisioning and verify its revision. Leave dirty,
+divergent, pinned or shared checkouts intact. Never reset local work or switch
+branches.
+
+**If verification fails**, report the issue. For missing revision metadata,
+use the recommended installation in a fresh, approved environment and verify
+it. If no current copy is available, follow the unavailable-CLI rule above.
+Never run a stale or unverified copy, bypass an access denial or replay a
+submission.
 
 ## Identity and setup
 

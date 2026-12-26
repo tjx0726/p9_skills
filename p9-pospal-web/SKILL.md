@@ -31,12 +31,16 @@ setup and result checks. No interactive tool choice is needed.
 
 1. Confirm authority, target stores, records, fields, quantities and dates. For
    Pixie/Dot use the published Codex Cloud environment `p9_pospal`
-   (`tjx0726/p9_pospal`, `main`). Run `./p9-pospal capabilities` at its root.
-   A trusted local agent reuses a configured CLI. Before first use on a new
-   host, [download and install](references/p9-pospal-cli.md#local-installation)
+   (`tjx0726/p9_pospal`, `main`). Trusted local agents use the same CLI.
+   Before first use on a new host, [download and install](references/p9-pospal-cli.md#local-installation)
    from the public [P9 PosPal repository](https://github.com/tjx0726/p9_pospal)
    where permitted. Local installation is optional but recommended.
-   Check `commands`, `limitations`, `liveWrites` and relevant `--help` for each action.
+   **[Check for updates before every use](references/p9-pospal-cli.md#check-for-updates-before-every-use).**
+   Compare the installation or checkout with the latest public `main` commit.
+   Apply and verify any update first. Never run a stale or unverified copy.
+   Then check `./p9-pospal capabilities` at the repository root or use
+   `p9-pospal capabilities` in the installed environment. Review `commands`,
+   `limitations`, `liveWrites` and relevant `--help` for each action.
    Use newly supported capabilities even when no example appears here.
 2. Run the matching command for the exact action and scope. For changes follow the
    [authorized operations workflow](#authorized-operations). Never test support
@@ -125,7 +129,8 @@ caller. A dependency does not extend the user's authorization or account permiss
 
 - Use the current request and [CLI setup](references/p9-pospal-cli.md#identity-and-setup).
   The external CLI needs Python 3.10+ and trusted runtime access to the tenant
-  for real operations. A new local install uses Git, `venv` and `pip`.
+  for real operations. Update checks use Git and access to public GitHub.
+  Local installation and upgrades use `venv` and `pip`.
   If the command is unavailable follow the access order above.
   No sibling skill is required. Continue independent preparation while resolving gaps.
 - Only for a permitted gap, read [Access and scope](references/access-and-scope.md)

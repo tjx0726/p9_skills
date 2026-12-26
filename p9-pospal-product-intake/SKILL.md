@@ -35,10 +35,11 @@ Use the same execution workflow for English and Chinese requests.
   readback. Expect store-specific mappings, coverage, evidence sources,
   verified changes and unresolved outcomes. A missing/incompatible foundation pauses
   backend work; explain how to install/enable that skill, rather than reimplement it.
-- **Local CLI setup is optional but recommended.** Reuse a trusted installation
-  or the provisioned Cloud checkout. Otherwise, where permitted, follow the
-  foundation's CLI guide to download and install from the public
-  [P9 PosPal repository](https://github.com/tjx0726/p9_pospal) before first use.
+- **Local CLI installation is optional but recommended.** Where needed and
+  permitted, download from the public [P9 PosPal repository](https://github.com/tjx0726/p9_pospal)
+  before first use. **Before every use**, have `p9-pospal-web` compare the
+  installed CLI or checkout with the latest `main` commit. Apply and verify
+  any update before invoking the CLI. Never use a stale or unverified copy.
 - **Required upstream prerequisite when evidence is incomplete:** load installed
   `p9-incoming-delivery-processing` for raw photos/messages/documents or an incomplete
   receipt manifest, following its evidence, runtime and recovery references. Give it

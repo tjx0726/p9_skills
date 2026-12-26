@@ -23,6 +23,17 @@ are the team's specified target. This review did not connect to Cloud or PosPal.
 | Missing or duplicate store, wrong profile, cross-store or disabled ID lookup, unscoped identification, absent enabled SKU and wrong job scope | Eight exit-1 failures on stderr. No account or transport retry. | Pass |
 | Isolated bundled suites and eight help screens | 104 Python tests passed on each of 3.11.17, 3.12.16, 3.14.9 and 3.15.0. Node.js 26.8.2 passed 79 tests including shared fixtures. All eight help screens direct every operation to `p9-pospal` first. | Pass |
 
+### Update check before every use
+
+Tested the [update procedure](p9-pospal-cli.md#check-for-updates-before-every-use)
+in temporary environments using the public repository and synthetic CLI inputs.
+The fresh pip installation at `1aad6b9` was reused without reinstallation.
+Both an older pip installation and a clean local `main` checkout advanced from
+`260e848` to `1aad6b9`. Both revisions reported package version `0.2.0`.
+Compared each revision with public `main` before `capabilities`, `products --help`
+and an RR-only `products --demo` lookup. All passed. Managed Cloud refresh and
+live access remain untested.
+
 ### Capability changes
 
 Static routing review only. For an authorized change newly supported by the

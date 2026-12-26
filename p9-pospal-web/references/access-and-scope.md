@@ -4,9 +4,10 @@
 
 **Use P9 PosPal CLI first for every operation**, including separately authorized
 changes and independent verification, even when a browser or API session is open.
-Follow [command selection and validation](p9-pospal-cli.md). Check current
-capabilities for each step. Only if the CLI is unavailable or lacks a required
-capability, use the authorized options below in order for that part alone.
+[Check for updates before every use](p9-pospal-cli.md#check-for-updates-before-every-use).
+Apply and verify updates before [command selection and validation](p9-pospal-cli.md).
+Only if the CLI is unavailable or lacks a required capability, use the
+authorized options below in order for that part alone.
 Return to the CLI for the next step.
 
 1. **Verified business API or bundled helper.** Reuse a suitable authorized

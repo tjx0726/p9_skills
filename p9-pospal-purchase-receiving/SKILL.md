@@ -41,10 +41,11 @@ Use the same execution workflow for English and Chinese requests.
   Expect real record IDs/numbers, actual state/line quantities, stock deltas and gaps.
   If the foundation is missing/incompatible, pause backend work and explain its
   installation route.
-- **Local CLI setup is optional but recommended.** Reuse a trusted installation
-  or the provisioned Cloud checkout. Otherwise, where permitted, follow the
-  foundation's CLI guide to download and install from the public
-  [P9 PosPal repository](https://github.com/tjx0726/p9_pospal) before first use.
+- **Local CLI installation is optional but recommended.** Where needed and
+  permitted, download from the public [P9 PosPal repository](https://github.com/tjx0726/p9_pospal)
+  before first use. **Before every use**, have `p9-pospal-web` compare the
+  installed CLI or checkout with the latest `main` commit. Apply and verify
+  any update before invoking the CLI. Never use a stale or unverified copy.
 - **Upstream prerequisite:** load installed `p9-incoming-delivery-processing` when
   actual receipt evidence still needs reconciliation; give it the supplier/store/date
   and source pointers and expect a reconciled manifest. Complete supplied manifests
